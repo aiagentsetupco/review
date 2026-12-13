@@ -119,7 +119,7 @@ function tooSoon(date, time) { return !(azMs(date, time) >= Date.now() + 15 * 60
 function hm(time) { var h = +time.split(':')[0]; return ((h % 12) || 12) + ':' + time.split(':')[1] + (h < 12 ? ' AM' : ' PM'); }
 function dayName(date, long) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: long ? 'long' : 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
 function pickOf(p) {
-  if (!PICK[p.id]) PICK[p.id] = SL.plans.pace[p.id] || { date: p.date_in, time: p.time_in };
+  if (!PICK[p.id]) PICK[p.id] = (SL.plans[V.schedule_default === 'often' ? 'often' : 'pace'] || {})[p.id] || SL.plans.pace[p.id] || { date: p.date_in, time: p.time_in };
   return PICK[p.id];
 }
 function clashHtml(p) {
