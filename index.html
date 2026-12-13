@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your posts for the week</title>
+<style>
+  :root { --dark:#1d1d1f; --bg:#f5f6f8; --muted:#6b6b70; --ok:#1e8e3e; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#1d1d1f; font:16px/1.5 Arial, sans-serif; padding-bottom:90px; }
+  header { background:#fff; border-bottom:1px solid #e4e4e8; padding:14px 18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  header img { height:34px; }
+  header h1 { font-size:18px; margin:0; }
+  header .sub { color:var(--muted); font-size:14px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:16px 12px; }
+  .intro { background:#fff; border:1px solid #e4e4e8; border-radius:14px; padding:12px 16px; margin-bottom:16px; }
+  .intro p { margin:4px 0; }
+  .pv { background:#fff3b0; border:1px solid #e6c200; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-weight:700; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
+  .card { background:#fff; border:1px solid #e4e4e8; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .top { padding:10px 14px; font-size:14px; color:var(--muted); display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .top b { color:#1d1d1f; }
+  .pill { font-size:12px; font-weight:700; border-radius:20px; padding:2px 10px; background:#eef0f3; color:var(--muted); white-space:nowrap; }
+  .pill.approved { background:#e6f4ea; color:var(--ok); }
+  .pill.scheduled, .pill.scheduling { background:#e3edff; color:#0b57d0; }
+  .pill.change { background:#fdecea; color:var(--bad); }
+  .media { position:relative; background:#111; aspect-ratio:4/5; display:flex; align-items:center; justify-content:center; }
+  .media.reel { aspect-ratio:9/16; max-height:560px; }
+  .media video, .media img { width:100%; height:100%; object-fit:contain; display:none; }
+  .media .on { display:block; }
+  .nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.9); border:0; width:36px; height:36px; border-radius:50%; font-size:20px; }
+  .nav.l { left:8px; } .nav.r { right:8px; }
+  .body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .hook { font-weight:700; font-size:17px; }
+  .cap { white-space:pre-wrap; font-size:15px; max-height:6em; overflow:hidden; }
+  .cap.open { max-height:none; }
+  .more { color:var(--dark); font-size:14px; text-decoration:underline; cursor:pointer; }
+  .meta { font-size:14px; color:var(--muted); }
+  .note { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:14px; }
+  .done { color:var(--ok); font-size:14px; font-weight:700; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:6px; }
+  button { font:700 16px Arial; border-radius:10px; padding:12px 16px; border:2px solid var(--dark); background:#fff; color:var(--dark); cursor:pointer; flex:1; }
+  button.solid { background:var(--dark); color:#fff; }
+  button.sel { outline:3px solid var(--ok); }
+  button:disabled { opacity:.45; cursor:default; }
+  textarea { font:16px Arial; border:1px solid #ccd; border-radius:10px; padding:8px; min-height:90px; width:100%; }
+  .chg { display:none; flex-direction:column; gap:8px; } .chg.on { display:flex; }
+  .sch { border-top:1px solid #eee; padding-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .sch .lbl { font-size:14px; font-weight:700; }
+  .sch .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .sch input { font:16px Arial; padding:8px; border:1px solid #ccd; border-radius:8px; }
+  .tms { display:flex; gap:6px; flex-wrap:wrap; }
+  .tms button, .modes button { flex:none; font:700 14px Arial; padding:8px 12px; border-width:1px; }
+  .tms button.on { background:var(--dark); color:#fff; }
+  .modes { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .clash { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:14px; }
+  .strip { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; margin-top:10px; }
+  .day { background:#f7f7f9; border:1px solid #e4e4e8; border-radius:8px; padding:4px; min-height:58px; font-size:12px; overflow:hidden; }
+  .day.today { border-color:var(--dark); }
+  .day.two { border:2px solid var(--bad); }
+  .day .dn { font-weight:700; color:var(--muted); margin-bottom:2px; }
+  .chip { background:#fff; border:1px solid #dde; border-radius:6px; padding:2px 4px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chip.new { background:#e3edff; border-color:#b7cdf5; }
+  @media (max-width:640px) { .strip { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid #e4e4e8; padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:flex-end; }
+  .bar .st { margin-right:auto; color:var(--muted); font-size:14px; }
+  .bar button { flex:none; }
+  .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%); background:#1d1d1f; color:#fff; padding:10px 16px; border-radius:10px; display:none; z-index:9; max-width:90%; }
+  .empty { text-align:center; color:var(--muted); padding:60px 0; }
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<div class="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div></div>
+<div class="bar" style="display:none"><span class="st" id="st"></span><button id="all" class="solid">Approve all</button></div>
+<div class="toast" id="toast"></div>
+<script>
+var EXEC = 'https://script.google.com/macros/s/AKfycbzZJK8SCAbuH8iHAHqUMw19vcLUQUMqgqGn0S30lJdBsm2dpMWAq-jLN5qV1EP8R7pZxg/exec';
+// Loads the week with no cookies (no Google sign-in), then runs the page. Built by scripts/build_review_page.py.
+(function () {
+  var q = new URLSearchParams(location.search), k = q.get('cw'), s = q.get('s');
+  function fail(t) { var g = document.getElementById('grid'); g.innerHTML = '<div class="empty"></div>'; g.firstChild.textContent = t; }
+  if (!k || !s) { fail('This link is missing part of its address. Open the link from your email again.'); return; }
+  fetch(EXEC + '?cwapi=1&cw=' + encodeURIComponent(k) + '&s=' + encodeURIComponent(s), { credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) { fail(j.error || 'This link is not valid.'); return; } start({ view: j.view, k: k, s: s }); })
+    .catch(function () { fail('We couldn\'t load your posts. Check your connection and refresh this page. If it keeps happening, reply to the email.'); });
+})();
+function start(D) {
+var V = D.view, HEARD = {}, BUSY = false, PICK = {};
+document.querySelector('.bar').style.display = '';
+document.title = V.client_name + ' | your posts for the week of ' + String(V.week_day || '').split(', ').pop();
+
+var B = V.brand || {};
+if (B.dark) document.documentElement.style.setProperty('--dark', B.dark);
+if (B.bg) document.documentElement.style.setProperty('--bg', B.bg);
+function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function toast(t) { var e = document.getElementById('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(function () { e.style.display = 'none'; }, 3500); }
+var LABEL = { waiting: 'Waiting for you', approved: 'Approved', change: 'Change asked', scheduling: 'Being scheduled', scheduled: 'Scheduled' };
+function header() {
+  document.getElementById('hd').innerHTML = (B.logo_url ? '<img src="' + esc(B.logo_url) + '" alt="">' : '') +
+    '<div><h1>' + esc(V.client_name) + '</h1><div class="sub">Posts for the week of ' + esc(V.week_day) + '</div></div>';
+  document.getElementById('pv').innerHTML = V.preview ? '<div class="pv">PREVIEW: this is what ' + esc(V.client_name) + ' will see. Buttons here save nothing.</div>' : '';
+  document.getElementById('intro').innerHTML = '<p>Hi' + (V.greeting ? ' ' + esc(V.greeting) : '') + '! Here are your posts for the week.</p>' +
+    (V.question ? '<p>For each post, tap Yes or No: <b>' + esc(V.question) + '</b> Add a note if you want something changed.</p>' +
+        (V.can_schedule ? '<p>After you tap Yes, you can pick when it posts.</p>' : '')
+      : V.can_schedule ? '<p>Pick a day and time under each post, then tap <b>Approve and schedule</b>. Tap <b>Ask for a change</b> to tell us what to fix, and we\'ll send you a new version.</p>' +
+        '<p>Posts you don\'t schedule stay saved as drafts. Nothing posts until you schedule it.</p>'
+      : '<p>Tap <b>Approve</b> on the ones you like. Tap <b>Ask for a change</b> to tell us what to fix, and we\'ll send you a new version.</p>');
+}
+// ---------- picking when a post goes out (the times come from the server: Slots.gs) ----------
+var SL = V.slots || { existing: [], best_times: [], post_days: [], today: '', plans: { pace: {}, often: {} } };
+function schedulable(p) { return V.can_schedule && (V.question ? p.state === 'approved' : p.state === 'waiting' || p.state === 'approved'); }
+function azToday() { return SL.today || new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 10); }
+function addDay(date, n) { var d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function azMs(date, time) { return Date.parse(date + 'T' + time + ':00-07:00'); }
+function tooSoon(date, time) { return !(azMs(date, time) >= Date.now() + 15 * 60e3); }
+function hm(time) { var h = +time.split(':')[0]; return ((h % 12) || 12) + ':' + time.split(':')[1] + (h < 12 ? ' AM' : ' PM'); }
+function dayName(date, long) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: long ? 'long' : 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+function pickOf(p) {
+  if (!PICK[p.id]) PICK[p.id] = SL.plans.pace[p.id] || { date: p.date_in, time: p.time_in };
+  return PICK[p.id];
+}
+function clashHtml(p) {
+  var w = pickOf(p), ex = SL.existing.filter(function (e) { return e.date === w.date && e.id !== p.id; });
+  var mine = V.posts.filter(function (q) { return q.id !== p.id && schedulable(q) && pickOf(q).date === w.date; });
+  if (tooSoon(w.date, w.time)) return '<div class="clash">That time has passed. Pick a time at least 15 minutes from now.</div>';
+  if (!ex.length && !mine.length) return '';
+  return '<div class="clash"><b>Heads up:</b> ' + esc(dayName(w.date)) + ' already has ' +
+    (ex.length ? 'a post: "' + esc(ex[0].title) + '" at ' + esc(hm(ex[0].time)) : 'another post from this page') + '. Pick another day, or tap Keep my pace above.</div>';
+}
+function timesHtml(p, i) {
+  var w = pickOf(p);
+  return (SL.best_times || []).map(function (t) {
+    return '<button data-bt="' + i + '" data-t="' + t + '" class="' + (w.time === t ? 'on' : '') + '"' + (tooSoon(w.date, t) ? ' disabled' : '') + '>' + esc(hm(t)) + '</button>';
+  }).join('');
+}
+function schHtml(p, i) {
+  var w = pickOf(p);
+  return '<div class="sch"><div class="lbl">When should it post? (Arizona time)</div>' +
+    '<div class="row"><input type="date" id="sd' + i + '" data-d="' + i + '" min="' + esc(azToday()) + '" value="' + esc(w.date) + '">' +
+    '<input type="time" id="st' + i + '" data-t2="' + i + '" step="300" value="' + esc(w.time) + '"></div>' +
+    (SL.best_times && SL.best_times.length ? '<div class="meta">Your best times:</div><div class="tms" id="tm' + i + '">' + timesHtml(p, i) + '</div>' : '') +
+    '<div id="cl' + i + '">' + clashHtml(p) + '</div>' +
+    '<div class="btns"><button class="solid" data-sch="' + i + '">' + (p.state === 'approved' ? 'Schedule' : 'Approve and schedule') + '</button></div></div>';
+}
+function whenHtml() {
+  if (!V.can_schedule || !V.posts.some(schedulable)) return '';
+  var today = azToday(), mine = {};
+  V.posts.forEach(function (p) { if (schedulable(p)) { var w = pickOf(p); (mine[w.date] = mine[w.date] || []).push(p); } });
+  var last = Object.keys(mine).sort().pop() || today, n = 14;
+  while (n < 28 && addDay(today, n - 1) < last) n += 7;
+  var days = '';
+  for (var k = 0; k < n; k++) {
+    var d = addDay(today, k), ex = SL.existing.filter(function (e) { return e.date === d; }), nw = mine[d] || [];
+    days += '<div class="day' + (d === today ? ' today' : '') + (ex.length + nw.length > 1 ? ' two' : '') + '"><div class="dn">' + esc(dayName(d).replace(/,.*/, '')) + ' ' + (+d.slice(8)) + '</div>' +
+      ex.map(function (e) { return '<div class="chip" title="' + esc(e.title) + '">' + esc(hm(e.time)) + ' ' + esc(e.title) + '</div>'; }).join('') +
+      nw.map(function (p) { return '<div class="chip new" title="' + esc(p.hook) + '">New: ' + esc(p.hook) + '</div>'; }).join('') + '</div>';
+  }
+  var pd = (SL.post_days || []).join(', ');
+  return '<div class="intro"><b>Already scheduled</b><div class="meta">The next ' + n + ' days. Blue = posts on this page. A red outline = a day with two posts.</div>' +
+    '<div class="strip">' + days + '</div>' +
+    '<div class="modes"><button data-mode="pace">Keep my pace</button><button data-mode="often">More often</button></div>' +
+    '<div class="meta">Keep my pace: your usual posting days' + (pd ? ' (' + esc(pd) + ')' : '') + ', after your last scheduled post. More often: the next open days.</div></div>';
+}
+function refreshWhen(i) {
+  var p = V.posts[i], c = document.getElementById('cl' + i), t = document.getElementById('tm' + i);
+  if (c) c.innerHTML = clashHtml(p);
+  if (t) t.innerHTML = timesHtml(p, i);
+  V.posts.forEach(function (q, j) { if (j !== +i) { var cj = document.getElementById('cl' + j); if (cj) cj.innerHTML = clashHtml(q); } });
+  document.getElementById('when').innerHTML = whenHtml();
+}
+function card(p, i) {
+  var reel = p.format === 'reel';
+  var media = p.media.map(function (m, j) {
+    return m.video ? '<video class="' + (j ? '' : 'on') + '" src="' + esc(m.url) + '#t=0.5" controls playsinline preload="metadata"' + (p.sound ? ' muted data-snd="' + i + '"' : '') + '></video>'
+                   : '<img class="' + (j ? '' : 'on') + '" src="' + esc(m.url) + '" alt="">';
+  }).join('');
+  if (p.media.length > 1) media += '<button class="nav l" data-i="' + i + '" data-d="-1">&lsaquo;</button><button class="nav r" data-i="' + i + '" data-d="1">&rsaquo;</button>';
+  var status = p.state === 'scheduled' ? '<div class="done">Scheduled to post ' + esc(p.when) + ' (Arizona time).</div>' :
+    p.state === 'scheduling' ? '<div class="meta">Being scheduled for ' + esc(p.when) + '.</div>' :
+    p.state === 'change' ? '<div class="note">You asked for a change' + (p.change_notes ? ': ' + esc(p.change_notes) : '') + '. A new version replaces this one soon.</div>' :
+    p.state === 'approved' && !V.question ? '<div class="done">You approved this one. Thanks!</div>' : '';
+  var act = '';
+  if (V.question && (p.state === 'waiting' || p.state === 'approved')) {
+    act = '<div class="btns"><button class="solid' + (p.answer === 'yes' ? ' sel' : '') + '" data-yes="' + i + '">Yes</button><button class="' + (p.answer === 'no' ? 'sel' : '') + '" data-no="' + i + '">No</button></div>' +
+      '<textarea id="cm' + i + '" placeholder="Optional: anything you\'d change?"></textarea>' + (p.answer ? '<div class="meta">Saved: ' + esc(p.answer.toUpperCase()) + '. Tap the other to change it.</div>' : '');
+    if (schedulable(p)) act += schHtml(p, i);
+  } else if (!V.question && p.state !== 'change') {
+    var sch = schedulable(p);
+    act = '<div class="btns" id="bt' + i + '">' + (p.state === 'waiting' ? '<button class="' + (sch ? '' : 'solid') + '" data-ok="' + i + '">Approve</button>' : '') +
+      (p.state !== 'scheduling' ? '<button data-chg="' + i + '">Ask for a change</button>' : '') + '</div>';
+    if (sch) act += schHtml(p, i);
+  }
+  return '<div class="card" id="c' + i + '"><div class="top"><span><b>' + esc(p.day) + '</b> &middot; ' + esc(p.kind) + '</span><span class="pill ' + p.state + '">' + LABEL[p.state] + '</span></div>' +
+    '<div class="media' + (reel ? ' reel' : '') + '" data-k="0">' + media + '</div>' +
+    '<div class="body">' + (p.sound ? '<div class="meta">Song: ' + esc(p.sound.title) + (p.sound.artist ? ' by ' + esc(p.sound.artist) : '') +
+      '<audio id="au' + i + '" src="' + esc(p.sound.url) + '" preload="none"></audio></div>' : '') +
+    (p.hook ? '<div class="hook">' + esc(p.hook) + '</div>' : '') +
+    '<div class="cap" id="cap' + i + '">' + esc(p.caption) + '</div><span class="more" data-cap="' + i + '">Show full caption</span>' + status +
+    '<div class="chg" id="ch' + i + '"><textarea id="tx' + i + '" placeholder="What would you like changed?"></textarea>' +
+    '<div class="btns"><button data-cancel="' + i + '">Cancel</button><button class="solid" data-send="' + i + '">Send</button></div></div>' + act + '</div></div>';
+}
+function render() {
+  header();
+  SL = V.slots || SL;
+  document.getElementById('when').innerHTML = whenHtml();
+  document.getElementById('grid').innerHTML = V.posts.length ? V.posts.map(card).join('') : '<div class="empty">Nothing to review right now.</div>';
+  var waiting = V.posts.filter(function (p) { return p.state === 'waiting'; }).length, ok = V.posts.filter(function (p) { return p.state === 'approved'; }).length;
+  var answered = V.posts.filter(function (p) { return p.answer; }).length;
+  document.getElementById('st').textContent = V.question ? answered + ' of ' + V.posts.length + ' answered' : ok + ' of ' + V.posts.length + ' approved' + (waiting ? ', ' + waiting + ' waiting for you' : '');
+  var all = document.getElementById('all');
+  all.style.display = V.question || waiting < 2 ? 'none' : '';
+}
+function call(action, payload, msg) {
+  if (V.preview) { toast('This is a preview, so nothing was saved.'); return; }
+  if (BUSY) return; BUSY = true;
+  fetch(EXEC, { method: 'POST', credentials: 'omit', body: JSON.stringify({ kind: 'cw_action', k: D.k, s: D.s, action: action, payload: payload }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { BUSY = false; if (!j.ok) { toast(j.error || 'Something went wrong. Reply to the email instead.'); return; } V = j.view; render(); toast(msg); })
+    .catch(function () { BUSY = false; toast('Something went wrong. Reply to the email instead.'); });
+}
+// a reel with its song: the video plays muted and the song plays with it
+document.addEventListener('play', function (e) {
+  var v = e.target; if (!v || v.tagName !== 'VIDEO' || !v.dataset.snd) return;
+  var i = v.dataset.snd, a = document.getElementById('au' + i), p = V.posts[+i]; if (!a) return;
+  try { a.currentTime = (p.sound.start || 0) + v.currentTime; } catch (err) {}
+  var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+  HEARD[p.id] = true;
+}, true);
+['pause', 'ended'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { var v = e.target; if (v && v.tagName === 'VIDEO' && v.dataset.snd) { var a = document.getElementById('au' + v.dataset.snd); if (a) a.pause(); } }, true);
+});
+document.addEventListener('click', function (e) {
+  var t = e.target, d = t.dataset;
+  if (d.cap) { var c = document.getElementById('cap' + d.cap); c.classList.toggle('open'); t.textContent = c.classList.contains('open') ? 'Show less' : 'Show full caption'; }
+  if (t.classList.contains('nav')) {
+    var m = t.parentNode, items = m.querySelectorAll('video,img'), k = (+m.dataset.k + (+d.d) + items.length) % items.length;
+    items.forEach(function (x, j) { x.classList.toggle('on', j === k); if (x.pause) x.pause(); }); m.dataset.k = k;
+  }
+  if (d.ok) call('approve', { ids: [V.posts[d.ok].id], heard: Object.keys(HEARD) }, 'Approved. Thanks!');
+  if (d.chg) { document.getElementById('ch' + d.chg).classList.add('on'); document.getElementById('bt' + d.chg).style.display = 'none'; }
+  if (d.cancel) { document.getElementById('ch' + d.cancel).classList.remove('on'); var b = document.getElementById('bt' + d.cancel); if (b) b.style.display = 'flex'; }
+  if (d.send) {
+    var notes = document.getElementById('tx' + d.send).value.trim();
+    if (!notes) { toast('Write what you\'d like changed first.'); return; }
+    call('change', { id: V.posts[d.send].id, notes: notes }, 'Sent. We\'ll make the change.');
+  }
+  if (d.yes || d.no) {
+    var j = d.yes || d.no, cm = document.getElementById('cm' + j);
+    call('answer', { id: V.posts[j].id, yes: !!d.yes, comment: cm ? cm.value.trim() : '', heard: Object.keys(HEARD) }, cm && cm.value.trim() ? 'Saved. We\'ll make the change.' : 'Saved. Thanks!');
+  }
+  if (d.bt) { var bp = V.posts[d.bt], bw = pickOf(bp); PICK[bp.id] = { date: bw.date, time: d.t }; document.getElementById('st' + d.bt).value = d.t; refreshWhen(d.bt); }
+  if (d.mode) {
+    var plan = SL.plans[d.mode] || {}, ids = V.posts.filter(function (p) { return schedulable(p) && plan[p.id]; }).map(function (p) { return p.id; });
+    if (!ids.length) { toast('No open times found. Pick a day and time yourself.'); return; }
+    ids.forEach(function (id) { PICK[id] = { date: plan[id].date, time: plan[id].time }; });
+    render(); toast(d.mode === 'pace' ? 'Moved to your usual posting days, after your last scheduled post.' : 'Moved to the next open days.');
+  }
+  if (d.sch) {
+    var sp = V.posts[d.sch], dt = document.getElementById('sd' + d.sch).value, tm = document.getElementById('st' + d.sch).value;
+    if (!dt || !tm) { toast('Pick a day and a time first.'); return; }
+    if (tooSoon(dt, tm)) { toast('That time has passed. Pick a time at least 15 minutes from now.'); return; }
+    call('schedule', { items: [{ id: sp.id, when: dt + 'T' + tm + ':00-07:00' }], heard: Object.keys(HEARD) },
+      'Scheduled for ' + hm(tm) + ' on ' + dayName(dt) + '. This page shows it as done in a few minutes.');
+  }
+});
+document.addEventListener('change', function (e) {   // the day or time boxes: keep what was typed, update the warnings and the strip
+  var d = e.target.dataset, i = d.d || d.t2; if (i === undefined) return;
+  var p = V.posts[i], w = pickOf(p);
+  PICK[p.id] = d.d ? { date: e.target.value, time: w.time } : { date: w.date, time: e.target.value };
+  refreshWhen(i);
+});
+document.getElementById('all').onclick = function () {
+  var ids = V.posts.filter(function (p) { return p.state === 'waiting'; }).map(function (p) { return p.id; });
+  call('approve', { ids: ids, heard: Object.keys(HEARD) }, ids.length + ' approved. Thanks!');
+};
+render();
+}
+</script>
+</body>
+</html>
