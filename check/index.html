@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Post Check</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f5f6f8; color:#1d1d1f; font:16px/1.45 Arial, sans-serif; }
+  .wrap { max-width:480px; margin:0 auto; padding:12px 12px 28px; }
+  .msg { text-align:center; color:#555; padding:70px 16px; font-size:18px; }
+  .pv { background:#fff3b0; border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:14px; font-weight:700; }
+  .count { text-align:center; color:#6b6b70; font-size:14px; margin:2px 0 10px; }
+  .media { background:#111; border-radius:12px; overflow:hidden; position:relative; }
+  .media.reel { aspect-ratio:9/16; max-height:72vh; margin:0 auto; }
+  .media iframe { border:0; width:100%; height:100%; display:block; }
+  .media img { width:100%; display:block; }
+  .slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .slides::-webkit-scrollbar { display:none; }
+  .slides img { flex:0 0 100%; scroll-snap-align:center; object-fit:contain; background:#111; }
+  .dots { position:absolute; right:8px; top:8px; background:rgba(0,0,0,.6); color:#fff; border-radius:12px; padding:2px 9px; font-size:13px; }
+  .cap { white-space:pre-wrap; margin:10px 2px 0; max-height:4.4em; overflow:hidden; }
+  .cap.open { max-height:none; }
+  .more { color:#1d1d1f; text-decoration:underline; font-size:15px; background:none; border:0; padding:4px 2px; cursor:pointer; }
+  .q { margin:16px 0 0; }
+  .q h2 { font-size:17px; margin:0 0 8px; }
+  .row { display:flex; gap:8px; }
+  .row button, .pick { flex:1; font:700 15px Arial; padding:13px 6px; border-radius:12px; border:2px solid #c9ccd3; background:#fff; color:#1d1d1f; cursor:pointer; }
+  .row button.sel, .pick.sel { background:#1d1d1f; border-color:#1d1d1f; color:#fff; }
+  .pair { display:block; width:100%; padding:0; border:3px solid transparent; border-radius:14px; background:none; margin:0 0 6px; cursor:pointer; }
+  .pair.sel { border-color:#1d1d1f; }
+  .pair img { width:100%; display:block; border-radius:11px; }
+  .lab { font:800 20px Arial; margin:12px 0 6px; }
+  .nav { display:flex; gap:10px; margin-top:22px; }
+  .nav button { flex:1; font:700 17px Arial; padding:15px 0; border-radius:12px; border:2px solid #1d1d1f; background:#fff; color:#1d1d1f; cursor:pointer; }
+  .nav button.go { background:#1d1d1f; color:#fff; }
+  .nav button:disabled { opacity:.35; cursor:default; }
+  .done { text-align:center; padding:60px 10px 20px; }
+  .done h1 { font-size:26px; margin:0 0 14px; }
+  .done p { color:#444; margin:0 0 12px; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#1d1d1f; color:#fff; padding:9px 18px; border-radius:20px; display:none; font-size:15px; z-index:9; max-width:90%; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="msg">Loading...</p></div>
+<div class="toast" id="toast"></div>
+<script>
+var EXEC = 'https://script.google.com/macros/s/AKfycbzZJK8SCAbuH8iHAHqUMw19vcLUQUMqgqGn0S30lJdBsm2dpMWAq-jLN5qV1EP8R7pZxg/exec';
+// Post Check: one post at a time, three one-tap questions (pairs: A or B). Reads and saves through the web app with
+// fetch and no cookies, so no Google sign-in is involved (Reviewer.gs reviewerApi_ / reviewerAction_).
+var P = new URLSearchParams(location.search), BATCH = P.get('b'), SIG = P.get('s');
+var ITEMS = [], AT = 0, PREVIEW = false, TREND = false, TOAST = null;
+var CLOSED = 'This one\'s closed. The next email has new ones.';
+var HINT = 'Anything off? Reply to the email with the post number and a few words, like "3: the music is old".';
+var TREND_HINT = 'Seen a sound or a kind of video everywhere this week? Reply with 1 or 2 (a song, a link, or "the one where...").';
+function QS(it) {   // the three questions; photo and carousel posts say "Read it all" instead of "Watch it all"
+  var reel = it.format === 'reel';
+  return [
+    { q: 'stop', t: 'Would you stop scrolling?', o: [['scroll', 'Scroll past'], ['pause', 'Pause'], reel ? ['watch', 'Watch it all'] : ['read', 'Read it all']] },
+    { q: 'feel', t: 'How did it feel?', o: [['natural', 'Natural'], ['off', 'A bit off'], ['cringe', 'Cringe']] },
+    { q: 'do', t: 'What would you do?', o: [['nothing', 'Nothing'], ['like', 'Like'], ['send', 'Send it']] }
+  ];
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function el() { return document.getElementById('app'); }
+function message(t) { el().innerHTML = '<p class="msg"></p>'; el().firstChild.textContent = t; }
+function toast(t, ms) {
+  var e = document.getElementById('toast'); e.textContent = t; e.style.display = 'block';
+  clearTimeout(TOAST); TOAST = setTimeout(function () { e.style.display = 'none'; }, ms || 1200);
+}
+function answered(it) {
+  var a = it.answers || {};
+  return it.type === 'pair' ? !!a.which : !!(a.stop && a.feel && a['do']);
+}
+function media(it) {
+  if (it.format === 'reel' && it.video) return '<div class="media reel"><iframe src="' + esc(it.video) + '" allow="autoplay; fullscreen" allowfullscreen title="Video"></iframe></div>';
+  var pics = (it.slides && it.slides.length ? it.slides : [it.cover]).filter(Boolean);
+  if (!pics.length) return '';
+  if (pics.length === 1) return '<div class="media"><img src="' + pics[0] + '" alt=""></div>';
+  return '<div class="media"><div class="slides" id="sl">' + pics.map(function (s) { return '<img src="' + s + '" alt="">'; }).join('') +
+    '</div><span class="dots" id="dots">1 of ' + pics.length + '</span></div>';
+}
+function render() {
+  window.scrollTo(0, 0);
+  var top = PREVIEW ? '<div class="pv">Preview: taps here save nothing.</div>' : '';
+  if (AT >= ITEMS.length) {
+    el().innerHTML = top + '<div class="done"><h1>All done. Thanks!</h1><p>' + esc(HINT) + '</p>' + (TREND ? '<p>' + esc(TREND_HINT) + '</p>' : '') + '</div>' +
+      '<div class="nav"><button id="back">Back</button></div>';
+    document.getElementById('back').onclick = function () { AT = ITEMS.length - 1; render(); };
+    return;
+  }
+  var it = ITEMS[AT], a = it.answers || {}, h = top + '<div class="count">' + (AT + 1) + ' of ' + ITEMS.length + '</div>';
+  if (it.type === 'pair') {
+    h += '<div class="q"><h2>Which one would you rather see?</h2></div>' +
+      ['A', 'B'].map(function (L) {
+        var src = L === 'A' ? it.a : it.b;
+        return '<div class="lab">' + L + '</div><button class="pair' + (a.which === L ? ' sel' : '') + '" data-q="which" data-a="' + L + '"><img src="' + src + '" alt="' + L + '"></button>';
+      }).join('') +
+      '<div class="row" style="margin-top:10px">' + ['A', 'B'].map(function (L) {
+        return '<button class="pick' + (a.which === L ? ' sel' : '') + '" data-q="which" data-a="' + L + '">' + L + '</button>';
+      }).join('') + '</div>';
+  } else {
+    var cap = String(it.caption || ''), long = cap.length > 140 || cap.split('\n').length > 3;
+    h += media(it) + (cap ? '<div class="cap" id="cap">' + esc(cap) + '</div>' + (long ? '<button class="more" id="more">more</button>' : '') : '') +
+      QS(it).map(function (x) {
+        return '<div class="q"><h2>' + esc(x.t) + '</h2><div class="row">' + x.o.map(function (o) {
+          var on = a[x.q] === o[0] || (x.q === 'stop' && ((o[0] === 'read' && a.stop === 'watch') || (o[0] === 'watch' && a.stop === 'read')));
+          return '<button class="' + (on ? 'sel' : '') + '" data-q="' + x.q + '" data-a="' + o[0] + '">' + esc(o[1]) + '</button>';
+        }).join('') + '</div></div>';
+      }).join('');
+  }
+  h += '<div class="nav"><button id="back"' + (AT ? '' : ' disabled') + '>Back</button><button id="next" class="go">' + (AT === ITEMS.length - 1 ? 'Done' : 'Next') + '</button></div>';
+  el().innerHTML = h;
+  Array.prototype.forEach.call(el().querySelectorAll('[data-q]'), function (b) { b.onclick = function () { tap(it, b.getAttribute('data-q'), b.getAttribute('data-a')); }; });
+  document.getElementById('back').onclick = function () { if (AT) { AT--; render(); } };
+  document.getElementById('next').onclick = function () { AT++; render(); };
+  var more = document.getElementById('more');
+  if (more) more.onclick = function () { var c = document.getElementById('cap'), open = c.classList.toggle('open'); more.textContent = open ? 'less' : 'more'; };
+  var sl = document.getElementById('sl');
+  if (sl) sl.onscroll = function () {
+    var n = sl.children.length, i = Math.round(sl.scrollLeft / Math.max(1, sl.clientWidth));
+    document.getElementById('dots').textContent = Math.min(n, i + 1) + ' of ' + n;
+  };
+}
+// Shows the tap at once; puts it back if it didn't save.
+function tap(it, q, a) {
+  it.answers = it.answers || {};
+  var was = it.answers[q];
+  it.answers[q] = a;
+  keepPlace(function () { render(); });
+  fetch(EXEC, { method: 'POST', credentials: 'omit', body: JSON.stringify({ kind: 'rv_action', b: BATCH, s: SIG, n: it.n, q: q, a: a }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j.ok) { toast('Saved'); return; }
+      if (j.expired) { message(CLOSED); return; }
+      undo();
+    })
+    .catch(undo);
+  function undo() { it.answers[q] = was; keepPlace(function () { render(); }); toast('That didn\'t save. Try again.', 2500); }
+}
+function keepPlace(fn) {   // a tap re-draws the post: keep the page where it was (the video keeps its place too)
+  var y = window.scrollY, f = el().querySelector('iframe'), src = f && f.getAttribute('src');
+  if (f) {   // only the buttons change: update their selected state and leave the video playing
+    var it = ITEMS[AT], a = it.answers || {};
+    Array.prototype.forEach.call(el().querySelectorAll('[data-q]'), function (b) {
+      var q = b.getAttribute('data-q'), v = b.getAttribute('data-a');
+      b.classList.toggle('sel', a[q] === v);
+    });
+    return;
+  }
+  fn(); window.scrollTo(0, y);
+}
+(function load() {
+  if (!BATCH || !SIG) { message('This link is missing part of its address. Open it from the email again.'); return; }
+  fetch(EXEC + '?rvapi=1&b=' + encodeURIComponent(BATCH) + '&s=' + encodeURIComponent(SIG), { credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j.ok) { message(j.expired ? CLOSED : 'This link doesn\'t work. Open it from the email again.'); return; }
+      ITEMS = j.items || []; PREVIEW = !!j.preview; TREND = !!j.trend_ask;
+      AT = 0;
+      for (var i = 0; i < ITEMS.length; i++) { if (!answered(ITEMS[i])) { AT = i; break; } }   // re-opening: carry on where she stopped
+      render();
+    })
+    .catch(function () { message('That didn\'t load. Check your connection and try again.'); });
+})();
+</script>
+</body>
+</html>
