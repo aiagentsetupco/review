@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Posts for the week</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --dark:#1d1d1f; --accent:#006EFE; --bg:#f5f6f8; --card:#fff; --muted:#6b6b70; --ok:#1e8e3e; --warn:#b35c00; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--dark); font:15px/1.5 Nunito, Arial, sans-serif; padding-bottom:120px; }
+  header { background:#fff; border-bottom:1px solid #e4e4e8; padding:16px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header img { height:34px; }
+  header h1 { font-size:18px; margin:0; }
+  header .sub { color:var(--muted); font-size:13px; }
+  header .count { margin-left:auto; background:var(--bg); border-radius:20px; padding:4px 12px; font-size:13px; }
+  main { max-width:1180px; margin:0 auto; padding:18px 14px; display:grid; gap:18px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
+  .card { background:var(--card); border:1px solid #e4e4e8; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .top { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; }
+  .pill { font-size:12px; font-weight:700; border-radius:20px; padding:3px 10px; background:#eef0f3; color:var(--muted); text-transform:capitalize; }
+  .pill.approved, .pill.client-approved { background:#e6f4ea; color:var(--ok); }
+  .pill.scheduled { background:#e3edff; color:var(--accent); }
+  .pill.changes-requested, .pill.schedule-failed { background:#fdecea; color:var(--bad); }
+  .pill.scheduling { background:#fff4e5; color:var(--warn); }
+  .media { position:relative; background:#111; aspect-ratio:4/5; display:flex; align-items:center; justify-content:center; }
+  .media.reel { aspect-ratio:9/16; max-height:560px; }
+  .media video, .media img { width:100%; height:100%; object-fit:contain; display:none; }
+  .media .on { display:block; }
+  .nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.85); border:0; width:34px; height:34px; border-radius:50%; font-size:18px; cursor:pointer; }
+  .nav.l { left:8px; } .nav.r { right:8px; }
+  .dots { position:absolute; bottom:8px; left:0; right:0; text-align:center; }
+  .dots span { display:inline-block; width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.5); margin:0 3px; }
+  .dots span.on { background:#fff; }
+  .body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .when { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .when b { color:var(--dark); }
+  .when a { color:var(--accent); cursor:pointer; }
+  .when input { font:inherit; padding:6px; border:1px solid #ccd; border-radius:8px; }
+  .hook { font-weight:800; font-size:16px; }
+  .meta { font-size:12px; color:var(--muted); }
+  .cap { white-space:pre-wrap; font-size:14px; max-height:4.5em; overflow:hidden; }
+  .cap.open { max-height:none; }
+  .more { color:var(--accent); font-size:13px; cursor:pointer; }
+  .notes { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:13px; color:#6b4300; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:6px; }
+  button, .btn { font:700 14px Nunito, Arial; border-radius:10px; padding:10px 14px; border:1px solid #ccd; background:#fff; cursor:pointer; text-decoration:none; color:var(--dark); }
+  .primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .good { background:var(--ok); border-color:var(--ok); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .changes { display:none; flex-direction:column; gap:8px; }
+  .changes.on { display:flex; }
+  textarea { font:15px Nunito, Arial; border:1px solid #ccd; border-radius:10px; padding:8px; min-height:80px; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid #e4e4e8; padding:12px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; box-shadow:0 -4px 16px rgba(0,0,0,.05); }
+  .bar .status { margin-right:auto; color:var(--muted); font-size:14px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:16px; }
+  .modal.on { display:flex; }
+  .sheet { background:#fff; border-radius:14px; padding:20px; max-width:440px; width:100%; }
+  .sheet h3 { margin:0 0 10px; }
+  .sheet li { margin:4px 0; }
+  .toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); background:var(--dark); color:#fff; padding:10px 16px; border-radius:10px; display:none; z-index:9; max-width:90%; }
+  .empty { grid-column:1/-1; text-align:center; color:var(--muted); padding:60px 0; }
+  .section { grid-column:1/-1; margin:8px 0 -6px; font-weight:800; font-size:17px; }
+  .section span { font-weight:400; color:var(--muted); font-size:14px; margin-left:8px; }
+  .card.pick { border:3px solid var(--accent); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+  .ribbon { background:var(--accent); color:#fff; font-weight:800; font-size:13px; padding:6px 14px; }
+  .q { background:var(--bg); border-radius:10px; padding:10px; font-size:14px; }
+  .q b { display:block; margin-bottom:6px; }
+  .yn { display:flex; gap:8px; } .yn button { flex:1; font-size:16px; }
+  .yn .sel { outline:3px solid var(--dark); }
+  .no { background:#fff; border-color:var(--bad); color:var(--bad); }
+  .tally { grid-column:1/-1; background:#fff; border:1px solid #e4e4e8; border-radius:14px; padding:14px 16px; display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+  .tally .big { font-size:26px; font-weight:800; }
+  .tally a { color:var(--accent); }
+  .wide { grid-column:1/-1; background:#fff; border:1px solid #e4e4e8; border-radius:14px; padding:14px 16px; }
+  .wide h2 { font-size:17px; margin:0 0 2px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; max-width:440px; }
+  .side { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
+  .side .lbl { font-weight:800; font-size:20px; text-align:center; }
+  .side img { width:100%; aspect-ratio:9/16; object-fit:cover; border-radius:10px; background:#111; border:3px solid transparent; }
+  .side.sel img { border-color:var(--accent); }
+  .side.sel button { outline:3px solid var(--dark); }
+  .briefs { display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); margin-top:10px; }
+  .brief { border:1px solid #e4e4e8; border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; font-size:14px; }
+  .brief .t { font-weight:800; font-size:16px; }
+  .brief ol { margin:0; padding-left:20px; }
+  .brief .yn button.sel { outline:3px solid var(--dark); }
+  .reveal { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:13px; color:#6b4300; margin-top:10px; }
+  .tester { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .tester input { font:inherit; padding:8px; border:1px solid #ccd; border-radius:8px; }
+  .snd { display:flex; gap:10px; align-items:center; background:var(--bg); border-radius:10px; padding:8px 10px; font-size:13px; }
+  .snd img { width:40px; height:40px; border-radius:6px; object-fit:cover; flex:none; }
+  .snd a { color:var(--accent); }
+  .snd .yn { margin-top:6px; } .snd .yn button { font-size:13px; padding:6px 10px; }
+  .snd .yn button.sel { outline:3px solid var(--dark); }
+  .snd-fb { display:none; flex-direction:column; align-items:stretch; }
+  .snd.fb .snd-live { display:none; } .snd.fb .snd-fb { display:flex; }
+  /* already scheduled: week strip, clash warning, replace (Slots.gs) */
+  .strip { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; margin-top:10px; }
+  .day { border:1px solid #e4e4e8; border-radius:10px; padding:6px; min-height:74px; font-size:12px; background:#fff; }
+  .day .dn { font-weight:800; color:var(--muted); margin-bottom:4px; }
+  .day.today .dn { color:var(--accent); }
+  .day.two { border:2px solid var(--bad); }
+  .chip { display:flex; gap:4px; align-items:center; border-radius:6px; padding:3px; margin-top:3px; background:var(--bg); overflow:hidden; }
+  .chip img, .chip .vid { width:22px; height:22px; border-radius:4px; object-fit:cover; flex:none; background:#111; color:#fff; font-size:10px; display:flex; align-items:center; justify-content:center; }
+  .chip span.t { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chip.new { background:#e3edff; color:var(--accent); font-weight:700; }
+  .chip.gone { opacity:.5; text-decoration:line-through; }
+  .clash { background:#fdecea; color:#7a1712; border-radius:8px; padding:8px 10px; font-size:13px; }
+  .clash .chip { background:#fff; }
+  .modes { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .modes button { font-size:13px; padding:7px 10px; }
+  .rep { background:#e3edff; color:#003b8e; border-radius:8px; padding:8px 10px; font-size:13px; }
+  .rep a, .wide a.lnk, .when a.lnk { color:var(--accent); cursor:pointer; }
+  .rplist button { display:flex; gap:8px; align-items:center; width:100%; text-align:left; margin:4px 0; }
+  .rplist img, .rplist .vid { width:36px; height:36px; border-radius:6px; object-fit:cover; flex:none; background:#111; color:#fff; display:flex; align-items:center; justify-content:center; }
+  @media (max-width:640px) { .strip { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+  .tester code { word-break:break-all; font-size:12px; background:var(--bg); padding:4px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<main id="grid"><p style="text-align:center;color:#6b6b70;padding:60px 0">Loading the posts...</p></main>
+<div class="bar" style="display:none">
+  <span class="status" id="st"></span>
+  <button id="all">Approve all</button>
+  <button id="pace" title="Next open posting days after your last scheduled post (the usual choice)">Keep my pace</button>
+  <button id="often" title="Fill open days between posts already scheduled">More often</button>
+  <button id="rnd" title="Spread posts across the best posting times">Randomize times</button>
+  <button id="sch" class="primary">Schedule approved</button>
+</div>
+<div class="modal" id="modal"><div class="sheet">
+  <h3 id="mt"></h3><ul id="ml"></ul>
+  <p class="meta">Posts go to Instagram at these times. You can still change or cancel them in Social Planner.</p>
+  <div class="btns"><button id="mc">Back</button><button class="primary" id="mo">Schedule</button></div>
+</div></div>
+<div class="modal" id="rp"><div class="sheet">
+  <h3>Replace which post?</h3>
+  <div class="meta">The post you pick goes back to drafts. This one takes its time.</div>
+  <div class="rplist" id="rpl"></div>
+  <div class="btns"><button id="rpc">Back</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+var EXEC = 'https://script.google.com/macros/s/AKfycbzZJK8SCAbuH8iHAHqUMw19vcLUQUMqgqGn0S30lJdBsm2dpMWAq-jLN5qV1EP8R7pZxg/exec';
+// Loads the week with no cookies (no Google sign-in), then runs the page. Built by scripts/build_review_page.py.
+function post_(body, ok) {
+  fetch(EXEC, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) { window.__toast(j.error || 'Something went wrong'); return; } ok(j); })
+    .catch(function () { window.__toast('Something went wrong. Check your connection and try again.'); });
+}
+(function () {
+  var q = new URLSearchParams(location.search), k = q.get('g'), s = q.get('s');
+  function fail(t) { var g = document.getElementById('grid'); g.innerHTML = '<p style="text-align:center;color:#6b6b70;padding:60px 0"></p>'; g.firstChild.textContent = t; }
+  if (!k || !s) { fail('This link is missing part of its address. Open the link from your email again.'); return; }
+  fetch(EXEC + '?gapi=1&g=' + encodeURIComponent(k) + '&s=' + encodeURIComponent(s), { credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) { fail(j.error || 'This link is not valid.'); return; } document.querySelector('.bar').style.display = ''; start(j.data); })
+    .catch(function () { fail('We couldn\'t load the posts. Check your connection and refresh this page.'); });
+})();
+function start(D) {
+window.__toast = toast;   // the page's own toast(), for post_ above
+
+var W = D.week, ROLE = D.role, edits = {}, HEARD = {};
+var B = W.brand || {};
+if (ROLE === 'client' && B.dark) {
+  var r = document.documentElement.style;
+  r.setProperty('--accent', B.dark); r.setProperty('--bg', B.bg || '#f5f6f8');
+}
+function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function toast(t) { var e = document.getElementById('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(function () { e.style.display = 'none'; }, 3500); }
+function ready(p) { return ROLE === 'client' ? p.status === 'client approved' : (p.status === 'approved' || p.status === 'client approved'); }
+function whenOf(p) { return edits[p.id] || { date: p.date, time: p.time }; }
+function fmtWhen(w) {
+  var d = new Date(w.date + 'T12:00:00');
+  var h = +w.time.split(':')[0], m = w.time.split(':')[1];
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + ((h % 12) || 12) + ':' + m + (h < 12 ? ' AM' : ' PM');
+}
+// ---------- already scheduled (Slots.gs decides the times; this only shows them) ----------
+var NO_SLOTS = { existing: [], plans: { pace: {}, often: {} }, defaults: { picks: {}, moved: false }, replaceable: [], rules: {}, today: '', note: '' };
+var SL = W.slots || NO_SLOTS, REP = {}, MOVED = false;
+function locked(p) { return p.status === 'scheduled' || p.status === 'scheduling'; }
+function plainWhen(date, time) {   // "Tue Dec 15 9:00 AM"
+  var h = +time.split(':')[0];
+  return new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(/,/g, '') +
+    ' ' + ((h % 12) || 12) + ':' + time.split(':')[1] + (h < 12 ? ' AM' : ' PM');
+}
+function thumbHtml(e) {
+  if (e.thumb) return '<img src="' + esc(e.thumb) + '" alt="">';
+  return '<span class="vid">' + (/\.(mp4|mov)/i.test(e.media_url || '') || e.format === 'reel' ? '&#9654;' : '&#9634;') + '</span>';
+}
+function clashes(p) {
+  var w = whenOf(p), r = REP[p.id];
+  return SL.existing.filter(function (e) { return e.date === w.date && e.id !== p.id && !(r && r.id === e.id); });
+}
+function addDay(date, n) { var d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function stripHtml() {
+  var today = SL.today || new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 10), gone = {}, mine = {};
+  Object.keys(REP).forEach(function (id) { gone[REP[id].id] = true; });
+  W.posts.forEach(function (p) { if (!locked(p) && p.status !== 'changes requested' && (!W.pilot || p.chosen)) { var w = whenOf(p); (mine[w.date] = mine[w.date] || []).push(p); } });
+  var last = Object.keys(mine).sort().pop() || today, n = 14;
+  while (n < 28 && addDay(today, n - 1) < last) n += 7;
+  var days = [];
+  for (var k = 0; k < n; k++) days.push(addDay(today, k));
+  var h = days.map(function (d) {
+    var ex = SL.existing.filter(function (e) { return e.date === d; }), nw = mine[d] || [];
+    var clash = nw.length && ex.some(function (e) { return !gone[e.id]; });
+    var dt = new Date(d + 'T12:00:00');
+    return '<div class="day' + (d === today ? ' today' : '') + (clash ? ' two' : '') + '"><div class="dn">' +
+      dt.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + dt.getDate() + '</div>' +
+      ex.map(function (e) { return '<div class="chip' + (gone[e.id] ? ' gone' : '') + '" title="' + esc(plainWhen(e.date, e.time) + ': ' + e.title) + '">' + thumbHtml(e) + '<span class="t">' + esc(plainWhen(e.date, e.time).split(' ').slice(3).join(' ')) + ' ' + esc(e.title) + '</span></div>'; }).join('') +
+      nw.map(function (p) { return '<div class="chip new" title="' + esc(p.hook) + '"><span class="t">New: ' + esc(p.hook) + '</span></div>'; }).join('') + '</div>';
+  }).join('');
+  return '<div class="wide" id="stripbox"><h2>Already scheduled</h2><div class="meta">Next ' + n + ' days. Blue = posts on this page. Red outline = a day that would have two posts. ' +
+    '<a class="lnk" data-refresh="1">Refresh</a></div>' +
+    (SL.note ? '<div class="meta" style="color:var(--warn)">' + esc(SL.note) + '</div>' : '') +
+    (MOVED ? '<div class="rep" style="margin-top:8px">Some planned times were on days that already have a post, or have passed. They now follow Keep my pace.</div>' : '') +
+    '<div class="strip">' + h + '</div></div>';
+}
+function clashHtml(p, i) {
+  if (locked(p) || p.status === 'changes requested') return '';
+  var r = REP[p.id];
+  if (r) return '<div class="rep">Takes the place of <b>"' + esc(r.title) + '"</b> (' + esc(plainWhen(r.date, r.time)) + '). That post goes back to drafts when you schedule. <a data-unrep="' + i + '">Undo</a></div>';
+  var cl = clashes(p);
+  if (!cl.length) return '';
+  var w = whenOf(p);
+  return '<div class="clash"><b>Heads up:</b> ' + esc(new Date(w.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) +
+    ' already has ' + (cl.length > 1 ? cl.length + ' posts' : 'a post') + '.' +
+    cl.map(function (e) { return '<div class="chip">' + thumbHtml(e) + '<span class="t">' + esc(plainWhen(e.date, e.time).split(' ').slice(3).join(' ')) + ' "' + esc(e.title) + '"</span></div>'; }).join('') +
+    '<div class="modes"><button data-mode="pace">Keep my pace</button><button data-mode="often">More often</button>' +
+    (canReplace(cl[0].id) ? '<button data-rep-of="' + i + '" data-rep-id="' + esc(cl[0].id) + '">Replace that post</button>' : '') + '</div></div>';
+}
+function canReplace(id) {
+  var taken = {}; Object.keys(REP).forEach(function (k) { taken[REP[k].id] = true; });
+  return SL.replaceable.some(function (e) { return e.id === id; }) && !taken[id];
+}
+function applyMode(mode) {
+  var plan = SL.plans[mode] || {}, ids = Object.keys(plan).filter(function (id) { return W.posts.some(function (p) { return p.id === id && !locked(p); }); });
+  if (!ids.length) { toast('No open times found. Pick a time by hand.'); return; }
+  ids.forEach(function (id) { edits[id] = plan[id]; delete REP[id]; });
+  MOVED = false; render();
+  var days = (SL.rules.post_days || []).join(', ');
+  toast(mode === 'pace' ? 'Moved to your next open posting days' + (days ? ' (' + days + ')' : '') + ' after your last scheduled post.' : 'Moved to open days between your scheduled posts.');
+}
+function applyReplace(i, id) {
+  var p = W.posts[i], e = SL.replaceable.filter(function (x) { return x.id === id; })[0];
+  document.getElementById('rp').classList.remove('on');
+  if (!e || !canReplace(id)) { toast('That post can\'t be replaced now: it is under 10 minutes away or already being swapped.'); return; }
+  if (!confirm('Replace ' + plainWhen(e.date, e.time) + ' post "' + e.title + '" with this one? The old post goes back to drafts.')) return;
+  REP[p.id] = e; edits[p.id] = { date: e.date, time: e.time };
+  render(); toast('Set. "' + e.title + '" goes back to drafts when you schedule.');
+}
+function header() {
+  var logo = ROLE === 'client' && B.logo_url ? '<img src="' + esc(B.logo_url) + '">' : '';
+  document.getElementById('hd').innerHTML = logo + '<div><h1>' + esc(W.client_name) + '</h1><div class="sub">Posts for the week of ' +
+    esc(fmtWhen({ date: W.week, time: '12:00' }).split(',')[0] + ', ' + new Date(W.week + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) +
+    (ROLE === 'mike' ? ' | your review' : '') + '</div></div><span class="count">' + W.posts.length + (W.posts.length === 1 ? ' post' : ' posts') + '</span>';
+}
+function pilotCard(p, i) {
+  var day = new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+  var q = '';
+  if (p.chosen) {
+    q = '<div class="q"><b>' + esc(W.pilot.question) + '</b><div class="yn"><button class="good' + (p.answer === 'yes' ? ' sel' : '') + '" data-yes="' + i + '">Yes</button>' +
+        '<button class="no' + (p.answer === 'no' ? ' sel' : '') + '" data-noo="' + i + '">No</button></div>' +
+        '<textarea id="pc' + i + '" placeholder="Optional: anything you\'d change? We\'ll redo it." style="margin-top:8px;min-height:54px;width:100%">' + esc(p.answer_comment || '') + '</textarea>' +
+        (p.answer ? '<div class="meta">Saved: ' + p.answer.toUpperCase() + '. Tap again to change it.</div>' : '') + '</div>';
+  } else {
+    q = '<button data-choose="' + i + '">Use this for ' + day + ' instead</button>';
+  }
+  return q;
+}
+// ---------- filming ask (capture brief, build item 30) and blind pair (t76) ----------
+var CAP = { film: 'Will film', skip: 'Skip this week' };
+function captureHtml() {
+  var cb = W.capture_brief || [];
+  if (!cb.length) return '';
+  return '<div class="wide"><h2>Filming ask' + (cb.length > 1 ? 's' : '') + ' for this month</h2><div class="meta">A phone and under 5 minutes each. No photographer, no lights.</div><div class="briefs">' +
+    cb.map(function (c) {
+      return '<div class="brief"><div class="t">' + esc(c.title) + ' <span class="meta">(about ' + esc(c.minutes || 5) + ' min)</span></div>' +
+        (c.setup_line ? '<div><b>On screen:</b> "' + esc(c.setup_line) + '"</div>' : '') +
+        (c.sound ? '<div><b>Sound:</b> ' + esc(c.sound) + '</div>' : '') +
+        (c.who ? '<div><b>Who stands where:</b> ' + esc(c.who) + '</div>' : '') +
+        '<div><b>The 3 shots:</b><ol>' + (c.shots || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' +
+        (c.consent ? '<div class="notes">Consent: ' + esc(c.consent) + '</div>' : '') +
+        (ROLE === 'mike' && c.makes ? '<div class="meta">Becomes: ' + esc(c.makes) + (c.why ? ' | Why: ' + esc(c.why) : '') + '</div>' : '') +
+        '<div class="yn"><button class="good' + (c.answer === 'film' ? ' sel' : '') + '" data-cap-id="' + esc(c.id) + '" data-cap-a="film">' + CAP.film + '</button>' +
+        '<button class="' + (c.answer === 'skip' ? 'sel' : '') + '" data-cap-id="' + esc(c.id) + '" data-cap-a="skip">' + CAP.skip + '</button></div>' +
+        (c.answer ? '<div class="meta">Saved: ' + CAP[c.answer] + '. Tap the other to change it.</div>' : '') + '</div>';
+    }).join('') + '</div><div class="meta" style="margin-top:8px">No answer: we build from the library as usual.</div></div>';
+}
+function pairHtml() {
+  var pr = W.blind_pair;
+  if (!pr || !pr.a || !pr.b) return '';
+  var side = function (L, img) {
+    return '<div class="side' + (pr.pick === L ? ' sel' : '') + '"><div class="lbl">' + L + '</div><img src="' + esc(img) + '" alt="Post ' + L + '">' +
+      '<button class="primary" data-pair="' + L + '">Pick ' + L + '</button></div>';
+  };
+  var t = W.tally || {}, mine = ROLE === 'mike';
+  return '<div class="wide"><h2>Which would you rather post?</h2><div class="meta">A blind test: one is ' + (mine ? 'the manager\'s' : 'your manager\'s') + ' post, one is ours. We won\'t say which. Separate from the Yes/No score.</div>' +
+    '<div class="pair">' + side('A', pr.a) + side('B', pr.b) + '</div>' +
+    '<div class="meta" style="margin-top:8px">' + (pr.pick ? 'Saved: ' + pr.pick + '. Tap the other to change it.' : 'No answer: this week\'s pair simply doesn\'t count.') + '</div>' +
+    (mine ? '<div class="reveal">Mike only: ours is "' + esc(pr.ours_hook) + '", the manager\'s is <a href="' + esc(pr.manager) + '" target="_blank">this post</a>.' +
+      (pr.picked ? ' Picked: <b>' + (pr.picked === 'ours' ? 'ours' : 'the manager\'s') + '</b>.' : '') +
+      ' Blind pair so far: ours picked ' + (t.pair_ours || 0) + ' of ' + (t.pair_rated || 0) + ' weeks.</div>' : '') + '</div>';
+}
+function testerHtml() {
+  if (ROLE !== 'mike' || !W.pilot) return '';
+  var ts = (W.tally || {}).testers || [];
+  return '<div class="wide"><h2>Outside tester link</h2><div class="meta">Several pairs in a row, no AIS branding. Picks are saved under the name you type.</div>' +
+    (ts.length ? '<div style="margin-top:6px">' + ts.map(function (x) { return esc(x.name) + ': ours picked ' + x.ours + ' of ' + x.rated; }).join(' | ') + '</div>' : '') +
+    '<div class="tester"><input id="tname" placeholder="Tester\'s name"><button data-tlink="1">Make link</button><code id="tout"></code></div></div>';
+}
+function render() {
+  header();
+  var g = document.getElementById('grid');
+  if (W.pilot) { renderPilot(g); bar(); return; }
+  if (!W.posts.length) { g.innerHTML = '<div class="empty">Nothing to review yet.</div>'; bar(); return; }
+  g.innerHTML = stripHtml() + captureHtml() + W.posts.map(cardHtml).join('');
+  bar();
+}
+function renderPilot(g) {
+  var t = W.tally || {}, practice = W.week < W.pilot.start, mp = W.pilot.manager_posts || [];
+  var idx = W.posts.map(function (p, i) { return i; });
+  var picks = idx.filter(function (i) { return W.posts[i].chosen; }), rest = idx.filter(function (i) { return !W.posts[i].chosen; });
+  var h = '<div class="tally"><div><div class="meta">' + (practice ? 'Practice week (doesn\'t count)' : 'Pilot score so far') + '</div><div class="big">' + (t.yes || 0) + ' yes of ' + (t.rated || 0) + ' rated</div>' +
+    '<div class="meta">Pass mark: yes on ' + (W.pilot.pass_yes || 8) + ' of ' + (W.pilot.scored_posts || 12) + ' | starts week of ' + esc(W.pilot.start) + '</div></div>' +
+    (mp.length ? '<div class="meta">Compare with your manager\'s latest: ' + mp.map(function (u, j) { return '<a href="' + esc(u) + '" target="_blank">post ' + (j + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
+  h += stripHtml() + pairHtml();
+  h += '<div class="section">Our 3 picks for this week<span>Answer Yes or No on each</span></div>' + picks.map(function (i) { return cardHtml(W.posts[i], i); }).join('');
+  h += captureHtml();
+  if (rest.length) h += '<div class="section">' + rest.length + ' more options<span>Swap any of these in for that day</span></div>' + rest.map(function (i) { return cardHtml(W.posts[i], i); }).join('');
+  h += testerHtml();
+  g.innerHTML = h;
+}
+// ---------- trending sound picked when the reel was made: hear it with the video before approving ----------
+var SND = { ok: 'Sound OK', another: 'Pick another' };
+function soundLive(p) { var s = p.ig_sound; return !!(s && !s.gone && s.preview_url && s.preview_expires_at && new Date(s.preview_expires_at) > new Date()); }
+function soundHtml(p, i) {
+  var s = p.ig_sound;
+  if (!s) return p.format === 'reel' && p.ig_sound_note ? '<div class="meta">' + esc(p.ig_sound_note) + '</div>' : '';
+  var name = '<b>' + esc(s.title || 'Instagram sound') + '</b>' + (s.artist ? ' by ' + esc(s.artist) : '') +
+    (s.why && s.why.label ? ' <span class="meta">(' + esc(s.why.label) + ')</span>' : '');
+  var link = s.audio_page_url ? ' <a href="' + esc(s.audio_page_url) + '" target="_blank">Listen on Instagram</a>' : '';
+  var locked = p.status === 'scheduled' || p.status === 'scheduling';
+  if (s.gone) return '<div class="snd"><div>' + name + ' is no longer offered by Instagram. This reel posts with our own music, as you hear it.</div></div>';
+  if (p.sound_pending) return '<div class="snd"><div>Picking another sound for this reel. Refresh in about 5 minutes.</div></div>';
+  if (p.recut_pending) return '<div class="snd"><div>New sound: ' + name + '. Re-cutting the reel to it; the new version arrives in about 15 minutes.</div></div>';
+  var taps = locked ? '' : '<div class="yn"><button class="good' + (p.sound_answer === 'ok' ? ' sel' : '') + '" data-snd-id="' + i + '" data-snd-a="ok">' + SND.ok + '</button>' +
+    '<button class="' + (p.sound_answer === 'another' ? 'sel' : '') + '" data-snd-id="' + i + '" data-snd-a="another">' + SND.another + '</button></div>' +
+    (p.sound_answer ? '<div class="meta">Saved: ' + SND[p.sound_answer] + '. Tap the other to change it.</div>' : '');
+  var live = soundLive(p);
+  return '<div class="snd' + (live ? '' : ' fb') + '" id="sd' + i + '">' + (s.cover_url ? '<img src="' + esc(s.cover_url) + '" alt="">' : '') +
+    '<div style="flex:1"><div class="snd-live">Sound: ' + name + link +
+      '<div class="meta">Plays with the video. ' + (locked ? '' : 'Play it before approving, or it posts with our own music. ') + 'Instagram picks which part of the sound plays.</div>' +
+      (live ? '<audio id="au' + i + '" src="' + esc(s.preview_url) + '" preload="none" data-start="' + (+s.start_s || 0) + '"></audio>' : '') + taps + '</div>' +
+    '<div class="snd-fb">You\'re hearing our stand-in music. Posts with: ' + name + link +
+      (W.sound_refreshing ? '<div class="meta">A fresh preview of the real sound is on its way. Refresh in about 5 minutes.</div>' : '') +
+      taps + '<div class="meta">No answer: it posts with our own music.</div></div></div></div>';
+}
+function audioFor(v) { var c = v.closest('.card'); return c ? c.querySelector('audio') : null; }
+function syncAudio(v, a, play) {
+  var start = +a.dataset.start || 0, t = start + v.currentTime;
+  if (a.duration && isFinite(a.duration) && a.duration > 0) t = t % a.duration;
+  try { if (Math.abs(a.currentTime - t) > 0.25) a.currentTime = t; } catch (err) {}
+  if (play) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); }
+}
+['play', 'pause', 'ended', 'seeked', 'volumechange'].forEach(function (ev) {   // media events don't bubble: listen in the capture phase
+  document.addEventListener(ev, function (e) {
+    var v = e.target;
+    if (!v || v.tagName !== 'VIDEO' || !v.dataset.snd) return;
+    var a = audioFor(v); if (!a) return;
+    if (ev === 'play') syncAudio(v, a, true);
+    else if (ev === 'pause' || ev === 'ended') a.pause();
+    else if (ev === 'seeked') syncAudio(v, a, !v.paused);
+    else if (ev === 'volumechange') { if (!v.muted) { v.muted = true; } a.volume = v.volume; }   // our music bed stays off; the volume slider drives the sound
+  }, true);
+});
+document.addEventListener('playing', function (e) {
+  var a = e.target; if (!a || a.tagName !== 'AUDIO') return;
+  var c = a.closest('.card'); if (c) HEARD[W.posts[+c.id.slice(1)].id] = true;
+}, true);
+document.addEventListener('error', function (e) {   // preview link failed (expired, blocked): show our music and the sound's name
+  var a = e.target; if (!a || a.tagName !== 'AUDIO') return;
+  var c = a.closest('.card'); if (!c) return;
+  var i = c.id.slice(1), v = c.querySelector('video[data-snd]'), box = document.getElementById('sd' + i);
+  if (box) box.classList.add('fb');
+  if (v) { v.removeAttribute('data-snd'); v.muted = false; }
+  var p = W.posts[+i]; p.ig_sound = Object.assign({}, p.ig_sound, { preview_expires_at: '' });
+  render();
+}, true);
+function cardHtml(p, i) {
+    var reel = p.format === 'reel', live = reel && soundLive(p);
+    var media = p.media.map(function (m, j) {
+      return m.video ? '<video class="' + (j ? '' : 'on') + '" src="' + esc(m.url) + '#t=1.5" controls playsinline preload="metadata"' + (live ? ' muted data-snd="1"' : '') + '></video>'
+                     : '<img class="' + (j ? '' : 'on') + '" src="' + esc(m.url) + '" loading="lazy">';
+    }).join('');
+    if (p.media.length > 1) media += '<button class="nav l" data-i="' + i + '" data-d="-1">‹</button><button class="nav r" data-i="' + i + '" data-d="1">›</button>' +
+      '<div class="dots">' + p.media.map(function (_, j) { return '<span class="' + (j ? '' : 'on') + '"></span>'; }).join('') + '</div>';
+    var w = whenOf(p), locked = p.status === 'scheduled' || p.status === 'scheduling';
+    var whenHtml = locked ? '<span>' + (p.status === 'scheduled' ? 'Scheduled for ' : 'Scheduling for ') + '<b>' + esc(fmtWhen(w)) + '</b></span>'
+      : '<span>Posts <b>' + esc(fmtWhen(w)) + '</b></span><a data-edit="' + i + '">Change</a>' +
+        '<span class="pick" id="pk' + i + '" style="display:none"><input type="date" value="' + w.date + '" data-d="' + i + '"> <input type="time" value="' + w.time + '" step="300" data-t="' + i + '"></span>' +
+        (p.status !== 'changes requested' && SL.replaceable.length && !REP[p.id] ? '<a class="lnk" data-repick="' + i + '">Replace a post</a>' : '');
+    var canAct = !locked && p.status !== 'changes requested';
+    var pilotOn = !!W.pilot, dayName = new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+    var ribbon = pilotOn && p.chosen ? '<div class="ribbon">' + (p.recommended ? '★ Our pick for ' : 'Your pick for ') + dayName + '</div>' : '';
+    return '<div class="card' + (pilotOn && p.chosen ? ' pick' : '') + '" id="c' + i + '">' + ribbon + '<div class="top">' + (pilotOn && ROLE === 'client' && ['waiting', 'client approved'].indexOf(p.status) >= 0 ? '<span class="pill' + (p.answer ? ' approved' : '') + '">' + (p.chosen ? (p.answer ? 'Answered: ' + p.answer : 'Needs your answer') : 'Option') + '</span>'
+        : '<span class="pill ' + p.status.replace(/ /g, '-') + '">' + esc(p.revised && p.status === 'waiting' ? 'revised, waiting' : p.status) + '</span>') +
+      '<span class="meta">' + esc(p.format) + (ROLE === 'mike' ? ' | ' + esc(p.pillar) : '') + '</span></div>' +
+      '<div class="media' + (reel ? ' reel' : '') + '" data-k="0">' + media + '</div>' +
+      '<div class="body"><div class="when">' + whenHtml + '</div><div id="cl' + i + '">' + clashHtml(p, i) + '</div>' +
+      (p.unscheduled_note && p.status === 'waiting' ? '<div class="notes">' + esc(p.unscheduled_note) + '</div>' : '') +
+      '<div class="hook">' + esc(p.hook) + '</div>' +
+      (reel ? soundHtml(p, i) : '') +
+      (ROLE === 'mike' && p.sound_result ? '<div class="meta">Sound at scheduling: ' + esc(p.sound_result) + '</div>' : '') +
+      '<div class="cap" id="cap' + i + '">' + esc(p.caption) + '</div><span class="more" data-cap="' + i + '">Show full caption</span>' +
+      (ROLE === 'mike' && p.notes ? '<div class="notes">' + esc(p.notes) + '</div>' : '') +
+      (p.status === 'changes requested' ? '<div class="notes">Changes requested: ' + esc(p.change_notes) + '. A revised version replaces this card in about 25 minutes.</div>' : '') +
+      (p.status === 'schedule failed' ? '<div class="notes">Scheduling failed: ' + esc(p.error) + '. It is still a draft.</div>' : '') +
+      '<div class="changes" id="ch' + i + '"><textarea placeholder="What should change?" id="tx' + i + '"></textarea>' +
+      (ROLE === 'mike' ? '<label class="meta"><input type="checkbox" id="ls' + i + '"> Make this a standing rule for every future ' + esc(W.client_name) + ' post</label>' : '') +
+      '<div class="btns"><button data-cancel="' + i + '">Cancel</button><button class="primary" data-send="' + i + '">Send</button></div></div>' +
+      (pilotOn && canAct && ROLE === 'client' ? pilotCard(p, i) : '') +
+      (ROLE === 'mike' && pilotOn && p.angle ? '<div class="meta">Angle: ' + esc(p.angle) + (p.answer ? ' | Erika: <b>' + esc(p.answer) + '</b>' : '') + '</div>' : '') +
+      '<div class="btns" id="bt' + i + '">' +
+      (canAct && !(pilotOn && ROLE === 'client') ? '<button class="good" data-ok="' + i + '"' + (ready(p) ? ' disabled' : '') + '>' + (ready(p) ? 'Approved' : 'Approve') + '</button><button data-chg="' + i + '">Request changes</button>' : '') +
+      (ROLE === 'mike' ? '<a class="btn" href="' + esc(p.post_url) + '" target="_blank">Open in Social Planner</a>' : '') +
+      '</div></div></div>';
+}
+function bar() {
+  var n = W.posts.length, ok = W.posts.filter(ready).length, sch = W.posts.filter(function (p) { return p.status === 'scheduled'; }).length;
+  var waiting = W.posts.filter(function (p) { return !ready(p) && p.status !== 'scheduled' && p.status !== 'scheduling' && p.status !== 'changes requested'; }).length;
+  var ch = W.posts.filter(function (p) { return p.chosen; }), an = ch.filter(function (p) { return p.answer; }).length;
+  document.getElementById('st').textContent = (W.pilot && ROLE === 'client' ? an + ' of ' + ch.length + ' answered' : ok + ' of ' + n + ' approved') + (sch ? ', ' + sch + ' scheduled' : '');
+  document.getElementById('all').disabled = !waiting;
+  document.getElementById('all').style.display = W.pilot && ROLE === 'client' ? 'none' : '';
+  document.getElementById('rnd').disabled = !W.posts.some(function (p) { return p.status !== 'scheduled' && p.status !== 'scheduling'; });
+  document.getElementById('pace').disabled = !Object.keys(SL.plans.pace || {}).length;
+  document.getElementById('often').disabled = !Object.keys(SL.plans.often || {}).length;
+  var s = document.getElementById('sch'); s.disabled = !ok; s.textContent = ok ? 'Schedule ' + ok + ' approved' : 'Schedule approved';
+}
+function call(action, payload, done) {
+  post_({ kind: 'g_action', k: D.k, s: D.s, action: action, payload: payload }, function (j) { W = mergeView(j.view); render(); if (done) done(); });
+}
+function mergeView(w) {
+  if (ROLE === 'client' && !w.pilot) w.posts = w.posts.filter(function (p) { return p.client_seen; });
+  w.brand = W.brand; SL = w.slots || SL;
+  Object.keys(REP).forEach(function (id) { if (!w.posts.some(function (p) { return p.id === id && !locked(p); })) delete REP[id]; });
+  return w;
+}
+document.addEventListener('click', function (e) {
+  var t = e.target, d = t.dataset;
+  if (d.cap) { var c = document.getElementById('cap' + d.cap); c.classList.toggle('open'); t.textContent = c.classList.contains('open') ? 'Show less' : 'Show full caption'; }
+  if (d.edit) { document.getElementById('pk' + d.edit).style.display = 'inline'; t.style.display = 'none'; }
+  if (t.classList.contains('nav')) {
+    var m = t.parentNode, items = m.querySelectorAll('video,img'), k = (+m.dataset.k + (+d.d) + items.length) % items.length;
+    items.forEach(function (x, j) { x.classList.toggle('on', j === k); if (x.pause) x.pause(); });
+    m.querySelectorAll('.dots span').forEach(function (x, j) { x.classList.toggle('on', j === k); }); m.dataset.k = k;
+  }
+  if (d.choose) call('choose', { id: W.posts[d.choose].id }, function () { toast('Swapped in. Answer Yes or No on it.'); });
+  if (d.yes || d.noo) {
+    var j = d.yes || d.noo, cm = document.getElementById('pc' + j);
+    call('answer', { id: W.posts[j].id, yes: !!d.yes, comment: cm ? cm.value.trim() : '', heard: Object.keys(HEARD) }, function () { toast(cm && cm.value.trim() ? 'Saved. We\'ll redo it with your comment.' : 'Saved'); });
+  }
+  if (d.capId) call('capture', { id: d.capId, answer: d.capA }, function () { toast('Saved: ' + CAP[d.capA]); });
+  if (d.pair) call('pair', { answer: d.pair }, function () { toast('Saved: ' + d.pair); });
+  if (d.tlink) {
+    var nm = document.getElementById('tname').value.trim(); if (!nm) { toast('Type the tester\'s name first'); return; }
+    post_({ kind: 'g_tester', k: D.k, s: D.s, name: nm }, function (j) { document.getElementById('tout').textContent = j.url; toast('Link ready. Copy it and send it.'); });
+  }
+  if (d.mode) applyMode(d.mode);
+  var rb = t.closest ? t.closest('[data-rep-id]') : null;
+  if (rb) { applyReplace(+rb.dataset.repOf, rb.dataset.repId); return; }
+  if (d.unrep !== undefined) { delete REP[W.posts[d.unrep].id]; delete edits[W.posts[d.unrep].id]; render(); toast('Undone. Nothing will be replaced.'); }
+  if (d.repick !== undefined) {
+    var rp = SL.replaceable.filter(function (e) { return canReplace(e.id); });
+    document.getElementById('rpl').innerHTML = rp.length ? rp.map(function (e) {
+      return '<button data-rep-of="' + d.repick + '" data-rep-id="' + esc(e.id) + '">' + thumbHtml(e) + '<span><b>' + esc(plainWhen(e.date, e.time)) + '</b><br>' + esc(e.title) + '</span></button>';
+    }).join('') : '<p class="meta">Nothing scheduled can be replaced right now.</p>';
+    document.getElementById('rp').classList.add('on');
+  }
+  if (d.refresh) call('refresh_schedule', {}, function () { toast('Refreshing the list. Reload this page in about a minute.'); });
+  if (d.ok) call('approve', { ids: [W.posts[d.ok].id], heard: Object.keys(HEARD) }, function () { toast('Approved'); });
+  if (d.sndId) call('sound', { id: W.posts[d.sndId].id, answer: d.sndA }, function () { toast('Saved: ' + SND[d.sndA]); });
+  if (d.chg) { document.getElementById('ch' + d.chg).classList.add('on'); document.getElementById('bt' + d.chg).style.display = 'none'; }
+  if (d.cancel) { document.getElementById('ch' + d.cancel).classList.remove('on'); document.getElementById('bt' + d.cancel).style.display = 'flex'; }
+  if (d.send) {
+    var notes = document.getElementById('tx' + d.send).value.trim(); if (!notes) { toast('Write what should change first'); return; }
+    var ls = document.getElementById('ls' + d.send);
+    call('changes', { id: W.posts[d.send].id, notes: notes, lesson: !!(ls && ls.checked) }, function () { toast('Sent. A revised version is on its way.'); });
+  }
+});
+document.addEventListener('change', function (e) {
+  var d = e.target.dataset, i = d.d || d.t; if (i === undefined) return;
+  var p = W.posts[i], w = whenOf(p); w = { date: w.date, time: w.time };
+  if (d.d) w.date = e.target.value; else w.time = e.target.value;
+  edits[p.id] = w; delete REP[p.id];
+  refreshClashes();   // keep the open date and time boxes: update only the warnings and the strip
+});
+function refreshClashes() {
+  W.posts.forEach(function (p, i) { var c = document.getElementById('cl' + i); if (c) c.innerHTML = clashHtml(p, i); });
+  var sb = document.getElementById('stripbox'); if (sb) sb.outerHTML = stripHtml();
+}
+document.getElementById('all').onclick = function () {
+  var ids = W.posts.filter(function (p) { return !ready(p) && ['waiting', 'approved'].indexOf(p.status) >= 0 || (ROLE === 'client' && p.status === 'approved'); }).map(function (p) { return p.id; });
+  call('approve', { ids: ids, heard: Object.keys(HEARD) }, function () { toast(ids.length + ' approved'); });
+};
+document.getElementById('rnd').onclick = function () {
+  var times = (W.best_times && W.best_times.length) ? W.best_times : ['09:00', '12:00', '15:00', '18:00'];
+  W.posts.forEach(function (p) {
+    if (p.status === 'scheduled' || p.status === 'scheduling') return;
+    var base = times[Math.floor(Math.random() * times.length)].split(':');
+    var min = (+base[1] + 5 * Math.floor(Math.random() * 6)) % 60;   // within 25 minutes of a best time
+    edits[p.id] = { date: whenOf(p).date, time: base[0] + ':' + ('0' + min).slice(-2) }; delete REP[p.id];
+  });
+  render(); toast('Times spread across the best posting times. Check them, then schedule.');
+};
+document.getElementById('sch').onclick = function () {
+  var list = W.posts.filter(ready);
+  document.getElementById('mt').textContent = 'Schedule ' + list.length + ' post' + (list.length > 1 ? 's' : '') + '?';
+  document.getElementById('ml').innerHTML = list.map(function (p) {
+    var r = REP[p.id], cl = clashes(p);
+    return '<li><b>' + esc(fmtWhen(whenOf(p))) + '</b>: ' + esc(p.hook) +
+      (r ? '<br><span class="meta">Replaces "' + esc(r.title) + '", which goes back to drafts.</span>' : '') +
+      (cl.length ? '<br><span class="meta" style="color:var(--bad)">Same day as "' + esc(cl[0].title) + '".</span>' : '') + '</li>';
+  }).join('');
+  document.getElementById('modal').classList.add('on');
+};
+document.getElementById('pace').onclick = function () { applyMode('pace'); };
+document.getElementById('often').onclick = function () { applyMode('often'); };
+document.getElementById('rpc').onclick = function () { document.getElementById('rp').classList.remove('on'); };
+document.getElementById('mc').onclick = function () { document.getElementById('modal').classList.remove('on'); };
+document.getElementById('mo').onclick = function () {
+  var items = W.posts.filter(ready).map(function (p) { var w = whenOf(p), o = { id: p.id, when: w.date + 'T' + w.time + ':00-07:00' }; if (REP[p.id]) o.replaces = REP[p.id].id; return o; });
+  document.getElementById('modal').classList.remove('on');
+  call('schedule', { items: items }, function () { toast('Scheduling started. Cards update within a few minutes; refresh to see.'); });
+};
+if (SL.defaults && SL.defaults.moved) {   // planned times clash or have passed: start from Keep my pace (Slots.gs)
+  Object.keys(SL.defaults.picks).forEach(function (id) { if (W.posts.some(function (p) { return p.id === id && !locked(p); })) edits[id] = SL.defaults.picks[id]; });
+  MOVED = true;
+}
+render();
+}
+</script>
+</body>
+</html>
