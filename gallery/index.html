@@ -333,9 +333,19 @@ function renderPilot(g) {
   h += testerHtml();
   g.innerHTML = h;
 }
-// ---------- trending sound picked when the reel was made: hear it with the video before approving ----------
+// ---------- trending sound picked when the reel was made: the reel plays with it ----------
+// The reel's client preview copy (reel_sound.py bake: the song mixed in) plays as a normal video. Without a current
+// copy, the muted video plays with the song's preview link (fallback). Approved reels post with the song either way.
 var SND = { ok: 'Sound OK', another: 'Pick another' };
-function soundLive(p) { var s = p.ig_sound; return !!(s && !s.gone && s.preview_url && s.preview_expires_at && new Date(s.preview_expires_at) > new Date()); }
+var SND_RULE = 'Approved reels post with the song in the preview. Tap Pick another to change it.';
+var SND_RULE_FB = 'Approved reels post with this song, not the stand-in music. Tap Pick another to change it.';   // no preview of the song to hear
+function bakedUrl(p) {   // same rule as Gallery.gs bakedVideo_
+  var s = p.ig_sound, v = (p.media || []).filter(function (x) { return x.video; })[0];
+  if (!s || s.gone || !s.preview_video_url || String(s.preview_video_audio_id || '') !== String(s.audio_id || '')) return '';
+  if (v && s.preview_video_from && s.preview_video_from !== v.url) return '';
+  return s.preview_video_url;
+}
+function soundLive(p) { var s = p.ig_sound; return !!(s && !s.gone && !bakedUrl(p) && s.preview_url && s.preview_expires_at && new Date(s.preview_expires_at) > new Date()); }
 function soundHtml(p, i) {
   var s = p.ig_sound;
   if (!s) return p.format === 'reel' && p.ig_sound_note ? '<div class="meta">' + esc(p.ig_sound_note) + '</div>' : '';
@@ -349,14 +359,17 @@ function soundHtml(p, i) {
   var taps = locked ? '' : '<div class="yn"><button class="good' + (p.sound_answer === 'ok' ? ' sel' : '') + '" data-snd-id="' + i + '" data-snd-a="ok">' + SND.ok + '</button>' +
     '<button class="' + (p.sound_answer === 'another' ? 'sel' : '') + '" data-snd-id="' + i + '" data-snd-a="another">' + SND.another + '</button></div>' +
     (p.sound_answer ? '<div class="meta">Saved: ' + SND[p.sound_answer] + '. Tap the other to change it.</div>' : '');
+  var cover = s.cover_url ? '<img src="' + esc(s.cover_url) + '" alt="">' : '';
+  if (bakedUrl(p)) return '<div class="snd" id="sd' + i + '">' + cover + '<div style="flex:1">Song: ' + name + link +
+    '<div class="meta">The reel plays with this song. ' + (locked ? '' : SND_RULE + ' ') + 'Instagram picks which part of the sound plays.</div>' + taps + '</div></div>';
   var live = soundLive(p);
-  return '<div class="snd' + (live ? '' : ' fb') + '" id="sd' + i + '">' + (s.cover_url ? '<img src="' + esc(s.cover_url) + '" alt="">' : '') +
-    '<div style="flex:1"><div class="snd-live">Sound: ' + name + link +
-      '<div class="meta">Plays with the video. ' + (locked ? '' : 'Play it before approving, or it posts with our own music. ') + 'Instagram picks which part of the sound plays.</div>' +
+  return '<div class="snd' + (live ? '' : ' fb') + '" id="sd' + i + '">' + cover +
+    '<div style="flex:1"><div class="snd-live">Song: ' + name + link +
+      '<div class="meta">Plays with the video. ' + (locked ? '' : SND_RULE + ' ') + 'Instagram picks which part of the sound plays.</div>' +
       (live ? '<audio id="au' + i + '" src="' + esc(s.preview_url) + '" preload="none" data-start="' + (+s.start_s || 0) + '"></audio>' : '') + taps + '</div>' +
     '<div class="snd-fb">You\'re hearing our stand-in music. Posts with: ' + name + link +
       (W.sound_refreshing ? '<div class="meta">A fresh preview of the real sound is on its way. Refresh in about 5 minutes.</div>' : '') +
-      taps + '<div class="meta">No answer: it posts with our own music.</div></div></div></div>';
+      taps + (locked ? '' : '<div class="meta">' + SND_RULE_FB + '</div>') + '</div></div></div>';
 }
 function audioFor(v) { var c = v.closest('.card'); return c ? c.querySelector('audio') : null; }
 function syncAudio(v, a, play) {
@@ -390,9 +403,9 @@ document.addEventListener('error', function (e) {   // preview link failed (expi
   render();
 }, true);
 function cardHtml(p, i) {
-    var reel = p.format === 'reel', live = reel && soundLive(p);
-    var media = p.media.map(function (m, j) {
-      return m.video ? '<video class="' + (j ? '' : 'on') + '" src="' + esc(m.url) + '#t=1.5" controls playsinline preload="metadata"' + (live ? ' muted data-snd="1"' : '') + '></video>'
+    var reel = p.format === 'reel', live = reel && soundLive(p), baked = reel ? bakedUrl(p) : '';
+    var media = p.media.map(function (m, j) {   // baked: the song is in the video itself, so it plays unmuted with no audio sync
+      return m.video ? '<video class="' + (j ? '' : 'on') + '" src="' + esc(baked || m.url) + '#t=1.5" controls playsinline preload="metadata"' + (live ? ' muted data-snd="1"' : '') + '></video>'
                      : '<img class="' + (j ? '' : 'on') + '" src="' + esc(m.url) + '" loading="lazy">';
     }).join('');
     if (p.media.length > 1) media += '<button class="nav l" data-i="' + i + '" data-d="-1">‹</button><button class="nav r" data-i="' + i + '" data-d="1">›</button>' +
