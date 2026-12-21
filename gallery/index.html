@@ -43,6 +43,13 @@
   .cap.open { max-height:none; }
   .more { color:var(--accent); font-size:13px; cursor:pointer; }
   .notes { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:13px; color:#6b4300; }
+  .notes.short { padding:6px 10px; font-size:12px; line-height:1.35; }
+  .notes.short ul { margin:0; padding-left:16px; }
+  .notes.short li { margin:1px 0; }
+  .notes .must { background:#b3261e; color:#fff; border-radius:4px; padding:0 5px; font-size:11px; margin-right:4px; }
+  .notes .more { font-size:12px; }
+  .notes .nd { display:none; margin-top:4px; }
+  .notes .nd.on { display:block; }
   .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:6px; }
   button, .btn { font:700 14px Nunito, Arial; border-radius:10px; padding:10px 14px; border:1px solid #ccd; background:#fff; cursor:pointer; text-decoration:none; color:var(--dark); }
   .primary { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -77,8 +84,8 @@
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; max-width:440px; }
   .side { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
   .side .lbl { font-weight:800; font-size:20px; text-align:center; }
-  .side img { width:100%; aspect-ratio:9/16; object-fit:cover; border-radius:10px; background:#111; border:3px solid transparent; }
-  .side.sel img { border-color:var(--accent); }
+  .side img, .side video { width:100%; aspect-ratio:9/16; object-fit:cover; border-radius:10px; background:#111; border:3px solid transparent; }
+  .side.sel img, .side.sel video { border-color:var(--accent); }
   .side.sel button { outline:3px solid var(--dark); }
   .briefs { display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); margin-top:10px; }
   .brief { border:1px solid #e4e4e8; border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; font-size:14px; }
@@ -292,13 +299,16 @@ function captureHtml() {
 function pairHtml() {
   var pr = W.blind_pair;
   if (!pr || !pr.a || !pr.b) return '';
-  var side = function (L, img) {
-    return '<div class="side' + (pr.pick === L ? ' sel' : '') + '"><div class="lbl">' + L + '</div><img src="' + esc(img) + '" alt="Post ' + L + '">' +
+  var side = function (L, img, vid) {   // t105: a reel plays in place (Weekly.gs viewFor_ sends videos only when both sides have one)
+    return '<div class="side' + (pr.pick === L ? ' sel' : '') + '"><div class="lbl">' + L + '</div>' +
+      (vid ? '<video src="' + esc(vid) + '" poster="' + esc(img) + '" controls playsinline preload="metadata" aria-label="Post ' + L + '"></video>'
+           : '<img src="' + esc(img) + '" alt="Post ' + L + '">') +
       '<button class="primary" data-pair="' + L + '">Pick ' + L + '</button></div>';
   };
+  var both = !!(pr.a_video && pr.b_video);
   var t = W.tally || {}, mine = ROLE === 'mike';
   return '<div class="wide"><h2>Which would you rather post?</h2><div class="meta">A blind test: one is ' + (mine ? 'the manager\'s' : 'your manager\'s') + ' post, one is ours. We won\'t say which. Separate from the Yes/No score.</div>' +
-    '<div class="pair">' + side('A', pr.a) + side('B', pr.b) + '</div>' +
+    '<div class="pair">' + side('A', pr.a, both && pr.a_video) + side('B', pr.b, both && pr.b_video) + '</div>' +
     '<div class="meta" style="margin-top:8px">' + (pr.pick ? 'Saved: ' + pr.pick + '. Tap the other to change it.' : 'No answer: this week\'s pair simply doesn\'t count.') + '</div>' +
     (mine ? '<div class="reveal">Mike only: ours is "' + esc(pr.ours_hook) + '", the manager\'s is <a href="' + esc(pr.manager) + '" target="_blank">this post</a>.' +
       (pr.picked ? ' Picked: <b>' + (pr.picked === 'ours' ? 'ours' : 'the manager\'s') + '</b>.' : '') +
@@ -402,6 +412,18 @@ document.addEventListener('error', function (e) {   // preview link failed (expi
   var p = W.posts[+i]; p.ig_sound = Object.assign({}, p.ig_sound, { preview_expires_at: '' });
   render();
 }, true);
+// t103: the reviewer's open notes, one short line each ("Must fix" first); the full fix opens on tap. Older weeks
+// (no notes_detail) show the one-line notes text. Mike only: the client's copy has no notes (Weekly.gs viewFor_).
+function notesHtml(p, i) {
+  var d = (p.notes_detail || []).filter(function (n) { return n && (n.short || n.fix); });
+  if (!d.length) return p.notes ? '<div class="notes">' + esc(p.notes) + '</div>' : '';
+  var more = d.some(function (n) { return n.fix && n.fix !== n.short; });
+  return '<div class="notes short"><ul>' + d.map(function (n) {
+      return '<li>' + (n.hard === true ? '<b class="must">Must fix</b>' : '') + esc(n.short || n.fix) + '</li>';
+    }).join('') + '</ul>' +
+    (more ? '<span class="more" data-nd="' + i + '">Show details</span><div class="nd" id="nd' + i + '"><ul>' +
+      d.map(function (n) { return '<li>' + esc(n.fix || n.short) + '</li>'; }).join('') + '</ul></div>' : '') + '</div>';
+}
 function cardHtml(p, i) {
     var reel = p.format === 'reel', live = reel && soundLive(p), baked = reel ? bakedUrl(p) : '';
     var media = p.media.map(function (m, j) {   // baked: the song is in the video itself, so it plays unmuted with no audio sync
@@ -428,7 +450,7 @@ function cardHtml(p, i) {
       (reel ? soundHtml(p, i) : '') +
       (ROLE === 'mike' && p.sound_result ? '<div class="meta">Sound at scheduling: ' + esc(p.sound_result) + '</div>' : '') +
       '<div class="cap" id="cap' + i + '">' + esc(p.caption) + '</div><span class="more" data-cap="' + i + '">Show full caption</span>' +
-      (ROLE === 'mike' && p.notes ? '<div class="notes">' + esc(p.notes) + '</div>' : '') +
+      (ROLE === 'mike' ? notesHtml(p, i) : '') +
       (p.status === 'changes requested' ? '<div class="notes">Changes requested: ' + esc(p.change_notes) + '. A revised version replaces this card in about 25 minutes.</div>' : '') +
       (p.status === 'schedule failed' ? '<div class="notes">Scheduling failed: ' + esc(p.error) + '. It is still a draft.</div>' : '') +
       '<div class="changes" id="ch' + i + '"><textarea placeholder="What should change?" id="tx' + i + '"></textarea>' +
@@ -465,6 +487,7 @@ function mergeView(w) {
 document.addEventListener('click', function (e) {
   var t = e.target, d = t.dataset;
   if (d.cap) { var c = document.getElementById('cap' + d.cap); c.classList.toggle('open'); t.textContent = c.classList.contains('open') ? 'Show less' : 'Show full caption'; }
+  if (d.nd) { var nd = document.getElementById('nd' + d.nd); nd.classList.toggle('on'); t.textContent = nd.classList.contains('on') ? 'Hide details' : 'Show details'; }
   if (d.edit) { document.getElementById('pk' + d.edit).style.display = 'inline'; t.style.display = 'none'; }
   if (t.classList.contains('nav')) {
     var m = t.parentNode, items = m.querySelectorAll('video,img'), k = (+m.dataset.k + (+d.d) + items.length) % items.length;
