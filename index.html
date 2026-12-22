@@ -71,11 +71,18 @@
   .by { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:13px; padding:8px 12px 24px; }
   .by a { display:flex; align-items:center; gap:8px; color:var(--muted); text-decoration:none; }
   .by img { height:22px; width:auto; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .side { display:flex; flex-direction:column; gap:8px; }
+  .side .lbl { font-weight:700; font-size:18px; }
+  .side img, .side video { width:100%; aspect-ratio:4/5; object-fit:contain; background:#111; border-radius:10px; display:block; }
+  .side.sel img, .side.sel video { outline:3px solid var(--ok); }
+  .pair { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width:520px) { .pair { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header id="hd"></header>
-<div class="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div></div>
+<div class="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div><div id="pair"></div></div>
 <footer class="by">Prepared by <a href="https://aiagentsetup.co" target="_blank" rel="noopener"><img src="data:image/png;base64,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" alt="AIS logo">AI Agent Setup Co</a></footer>
 <div class="bar" style="display:none"><span class="st" id="st"></span><button id="all" class="solid">Approve all</button></div>
 <div class="toast" id="toast"></div>
@@ -207,11 +214,29 @@ function card(p, i) {
     '<div class="chg" id="ch' + i + '"><textarea id="tx' + i + '" placeholder="What would you like changed?"></textarea>' +
     '<div class="btns"><button data-cancel="' + i + '">Cancel</button><button class="solid" data-send="' + i + '">Send</button></div></div>' + act + '</div></div>';
 }
+// t89 (Mike, Dec 22, 2026): the pilot's blind pick, below the posts. The server sends only the two pictures (or
+// videos) and her pick, never which side is ours (ClientWeek.gs cwPair_); a tap saves with the 'pair' action.
+function pairHtml() {
+  var pr = V.pair;
+  if (!pr || !pr.a || !pr.b) return '';
+  var both = !!(pr.a_video && pr.b_video);
+  var side = function (L, img, vid) {
+    return '<div class="side' + (pr.pick === L ? ' sel' : '') + '"><div class="lbl">' + L + '</div>' +
+      (vid ? '<video src="' + esc(vid) + '" poster="' + esc(img) + '" controls playsinline preload="metadata" aria-label="Post ' + L + '"></video>'
+           : '<img src="' + esc(img) + '" alt="Post ' + L + '">') +
+      '<button class="' + (pr.pick === L ? 'solid sel' : '') + '" data-pair="' + L + '">Pick ' + L + '</button></div>';
+  };
+  return '<div class="intro" style="margin-top:16px"><b>Which would you rather post?</b>' +
+    '<div class="meta">One is your manager\'s post and one is ours. We won\'t say which is which. It\'s separate from the Yes or No above.</div>' +
+    '<div class="pair">' + side('A', pr.a, both && pr.a_video) + side('B', pr.b, both && pr.b_video) + '</div>' +
+    '<div class="meta" style="margin-top:8px">' + (pr.pick ? 'Saved: ' + esc(pr.pick) + '. Tap the other to change it.' : 'No pick: this week\'s pair doesn\'t count.') + '</div></div>';
+}
 function render() {
   header();
   SL = V.slots || SL;
   document.getElementById('when').innerHTML = whenHtml();
   document.getElementById('grid').innerHTML = V.posts.length ? V.posts.map(card).join('') : '<div class="empty">Nothing to review right now.</div>';
+  document.getElementById('pair').innerHTML = pairHtml();
   var waiting = V.posts.filter(function (p) { return p.state === 'waiting'; }).length, ok = V.posts.filter(function (p) { return p.state === 'approved'; }).length;
   var answered = V.posts.filter(function (p) { return p.answer; }).length;
   document.getElementById('st').textContent = V.question ? answered + ' of ' + V.posts.length + ' answered' : ok + ' of ' + V.posts.length + ' approved' + (waiting ? ', ' + waiting + ' waiting for you' : '');
@@ -256,6 +281,7 @@ document.addEventListener('click', function (e) {
     var j = d.yes || d.no, cm = document.getElementById('cm' + j);
     call('answer', { id: V.posts[j].id, yes: !!d.yes, comment: cm ? cm.value.trim() : '', heard: Object.keys(HEARD) }, cm && cm.value.trim() ? 'Saved. We\'ll make the change.' : 'Saved. Thanks!');
   }
+  if (d.pair) call('pair', { pick: d.pair }, 'Saved: ' + d.pair + '. Thanks!');
   if (d.bt) { var bp = V.posts[d.bt], bw = pickOf(bp); PICK[bp.id] = { date: bw.date, time: d.t }; document.getElementById('st' + d.bt).value = d.t; refreshWhen(d.bt); }
   if (d.mode) {
     var plan = SL.plans[d.mode] || {}, ids = V.posts.filter(function (p) { return schedulable(p) && plan[p.id]; }).map(function (p) { return p.id; });
