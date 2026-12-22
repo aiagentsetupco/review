@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>AIS Social Insights</title>
+<!-- Server half: apps-script-insights/Insights.gs. Add ?guide=1 to show which Meta permission feeds each panel (for App Review). -->
+<style>
+  :root { --blue: #006EFE; --navy: #001C52; --gray: #5b6b85; --line: #d8e0ea; --tint: #F1F5FB; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--tint); color: var(--navy); font: 16px/1.5 Arial, sans-serif; }
+  header { background: #fff; border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 18px; } .brand span { color: var(--gray); font-weight: 400; font-size: 14px; display: block; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 10px; } h2 { font-size: 20px; margin: 0 0 4px; } h3 { font-size: 16px; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; } .muted { color: var(--gray); font-size: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin: 0 0 20px; }
+  .narrow { max-width: 560px; margin: 32px auto; }
+  button, .btn { font: 700 16px Arial, sans-serif; border-radius: 8px; padding: 12px 20px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; }
+  button.plain { background: #fff; color: var(--navy); border-color: var(--line); font-weight: 400; font-size: 14px; padding: 9px 14px; }
+  button:disabled { opacity: .55; cursor: default; } :focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+  .pages { display: grid; gap: 12px; margin-top: 16px; }
+  .pages button { text-align: left; background: #fff; color: var(--navy); border-color: var(--line); padding: 16px; display: block; width: 100%; }
+  .pages button:hover { border-color: var(--blue); } .pages small { display: block; color: var(--gray); font-weight: 400; font-size: 14px; }
+  
+  .who { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; border-radius: 12px; padding: 18px 22px; margin-bottom: 20px; display: flex; justify-content: space-between; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .who b { font-size: 20px; display: block; } .who span { font-size: 14px; color: #d5def0; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 14px; }
+  .num { background: var(--tint); border-radius: 10px; padding: 14px 16px; } .num b { display: block; font-size: 30px; line-height: 1.2; } .num span { font-size: 14px; color: var(--gray); }
+  .scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; color: var(--gray); font-weight: 700; border-bottom: 2px solid var(--line); padding: 8px 10px; white-space: nowrap; }
+  td { border-bottom: 1px solid var(--line); padding: 10px; vertical-align: top; } td.t { min-width: 260px; } .n { text-align: right; white-space: nowrap; } td:first-child, td:nth-child(2) { white-space: nowrap; }
+  a { color: #0058cc; } button.link { background: none; border: 0; color: #0058cc; padding: 0; font: 400 14px Arial; text-decoration: underline; white-space: nowrap; }
+  form { display: flex; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; align-items: end; } label { font-weight: 700; font-size: 14px; display: block; flex: 1 1 260px; }
+  input { display: block; width: 100%; margin-top: 6px; font: 16px Arial; padding: 11px 12px; border: 1px solid #8495ad; border-radius: 8px; color: var(--navy); }
+  .kind { display: grid; grid-template-columns: 90px 1fr 30px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; } .kind i { display: block; height: 14px; background: var(--blue); border-radius: 0 4px 4px 0; }
+  .guide { display: none; background: #fff7d6; border: 1px solid #e3c65a; color: #4a3b00; border-radius: 8px; padding: 9px 12px; font-size: 14px; margin: 10px 0; }
+  .guided .guide { display: block; }
+  .error { background: #fdecea; border: 1px solid #e5a29b; color: #7a1a12; border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; }
+  .comments { background: var(--tint); border-radius: 8px; padding: 12px 14px; } .comments p { margin: 0 0 8px; }
+  .foot { font-size: 14px; color: var(--gray); }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">AIS Social Insights<span>by AI Agent Setup Co</span></div>
+  <button class="plain" id="disconnect" hidden>Disconnect</button>
+</div></header>
+<main>
+  <div id="error" class="error" role="alert" hidden></div>
+  <div id="view" aria-live="polite"></div>
+  <p class="foot">Read only: this app never posts, replies or sends messages. <a href="https://aiagentsetup.co/privacy-policy">Privacy policy</a> · <a href="https://review.aiagentsetup.co/data-deletion/">Delete my data</a></p>
+</main>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbzJMtlWaSNhcZGfnYANWzZXHSEDudXxuBU1RF3QZlydvsivr5oW-K7WgwOi9Etb3LXh/exec';   // web app "AIS Social Insights App"; changes only if a NEW deployment is made
+var S = { session: '', pages: [], page: null };
+var view = document.getElementById('view'), errBox = document.getElementById('error'), off = document.getElementById('disconnect');
+
+function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function n(v) { return v === null || v === undefined ? '<span title="Meta gave no number">–</span>' : Number(v).toLocaleString('en-US'); }
+function day(d) { if (!d) return ''; var p = d.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][p[1] - 1] + ' ' + Number(p[2]); }
+function link(u, t) { return /^https:\/\/([a-z0-9-]+\.)*(facebook|instagram)\.com\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : ''; }
+function guide(t) { return '<div class="guide"><b>For Meta reviewers:</b> ' + t + '</div>'; }
+function fail(m) { errBox.textContent = m || ''; errBox.hidden = !m; if (m) errBox.scrollIntoView({ block: 'nearest' }); }
+
+function call(action, data) {
+  var body = { action: action, session: S.session }; Object.keys(data || {}).forEach(function (k) { body[k] = data[k]; });
+  return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { throw new Error('The app is busy. Wait a minute and try again.'); }); },
+          function () { throw new Error('No connection. Check your internet and try again.'); })
+    .then(function (j) {
+      if (j.ok) return j;
+      if (j.code === 'signin') { signOut(); }
+      throw new Error(j.error);
+    });
+}
+function signOut() { store('ais_session', null); S = { session: '', pages: [], page: null }; off.hidden = true; startView(); }
+
+// ---------- 1. connect ----------
+function startView() {
+  view.innerHTML = '<div class="card narrow"><h1>See how your posts are doing</h1>' +
+    '<p>Connect your Facebook Page to see its results, the Instagram account linked to it, comments on your posts, and what is working under any hashtag.</p>' +
+    guide('this button opens Facebook Login for Business. The owner picks the Page and Instagram account and grants each permission.') +
+    '<p><button id="connect">Connect with Facebook</button></p>' +
+    '<p class="muted">Facebook opens and asks which Page and Instagram account to share. You can disconnect at any time.</p></div>';
+  document.getElementById('connect').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Opening Facebook...'; fail('');
+    call('start').then(function (r) {
+      store('ais_state', r.state); location.assign(r.login_url);
+    }).catch(function (e) { b.disabled = false; b.textContent = 'Connect with Facebook'; fail(e.message); });
+  };
+}
+function wait(t) { view.innerHTML = '<div class="card narrow"><p>' + esc(t) + '</p></div>'; }
+
+// ---------- 2. choose a Page ----------
+function pagesView() {
+  off.hidden = false; S.page = null;
+  view.innerHTML = '<div class="card narrow"><h1>Choose a Page</h1><p>These are the Pages you shared with AIS Social Insights.</p>' +
+    guide('<b>pages_show_list</b> lists the Pages the owner granted. <b>instagram_basic</b> reads the name of the linked Instagram account.') +
+    '<div class="pages">' + S.pages.map(function (p, i) {
+      return '<button data-i="' + i + '">' + esc(p.name) + '<small>Facebook Page ID ' + esc(p.id) + '</small><small>' +
+        (p.instagram ? 'Instagram: @' + esc(p.instagram.username) : 'No linked Instagram business account') + '</small></button>';
+    }).join('') + '</div></div>';
+  view.querySelectorAll('.pages button').forEach(function (b) { b.onclick = function () { S.page = S.pages[b.dataset.i]; fail(''); dashboard(); }; });
+}
+
+// ---------- 3. the Page's results ----------
+function label() { return esc(S.page.name) + (S.page.instagram ? ' and @' + esc(S.page.instagram.username) : ''); }
+function dashboard() {
+  var p = S.page, ig = p.instagram;
+  view.innerHTML = '<div class="who"><div><span>Showing results for</span><b>' + esc(p.name) + '</b><span>Facebook Page ID ' + esc(p.id) + (ig ? ' · Instagram @' + esc(ig.username) : '') + '</span></div>' +
+    '<button class="plain" id="change">Change Page</button></div>' +
+    '<section class="card"><h2>' + esc(p.name) + ': last 28 days on Facebook</h2><p class="muted" id="until">Views, viewers, engagements and visits for this Page.</p>' +
+      guide('<b>read_insights</b> reads these Page numbers.') + '<div id="nums">Loading...</div></section>' +
+    '<section class="card"><h2>Latest posts</h2><p class="muted">The newest posts on ' + label() + ', to see which kinds of post work. A dash means Meta gave no number.</p><div id="posts">Loading...</div></section>' +
+    '<section class="card"><h2>Hashtag search</h2><p class="muted">See the top public Instagram posts under a hashtag from your trade, and how many of each kind there are.</p>' +
+      guide('<b>Instagram Public Content Access</b> with <b>instagram_basic</b>. The search runs live when the owner clicks Search. The app does not ask for account names.') +
+      (ig ? '<form id="hf"><label>Hashtag<input id="tag" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="61" placeholder="smallbusinesstips"></label><button id="go">Search</button></form>' +
+        '<p class="muted">Searching as @' + esc(ig.username) + '. Instagram allows 30 different hashtags a week.</p><div id="hash" aria-live="polite"></div>'
+        : '<p>This Page has no linked Instagram business account, so hashtag search is off.</p>') + '</section>';
+  document.getElementById('change').onclick = function () { fail(''); pagesView(); };
+  var mine = function () { return S.page === p; };   // a slow answer for a Page no longer on screen is dropped
+  call('overview', { page_id: p.id }).then(function (r) {
+    if (!mine()) return;
+    var until = (r.numbers.filter(function (x) { return x.until; })[0] || {}).until;
+    if (until) document.getElementById('until').textContent = 'The 28 days ending ' + day(until) + '. Zero means nothing was counted. A dash means Meta gave no number.';
+    document.getElementById('nums').innerHTML = '<div class="nums">' + r.numbers.map(function (x) { return '<div class="num"><b>' + n(x.value) + '</b><span>' + esc(x.label) + '</span></div>'; }).join('') + '</div>';
+  }).catch(function (e) { slot('nums', e, mine); });
+  call('posts', { page_id: p.id }).then(function (r) { if (mine()) postsView(r); }).catch(function (e) { slot('posts', e, mine); });
+  if (ig) document.getElementById('hf').onsubmit = function (ev) { ev.preventDefault(); search(p, mine); };
+}
+function slot(id, e, mine) { var el = document.getElementById(id); if (mine() && el) el.innerHTML = '<p class="error">' + esc(e.message) + '</p>'; else if (!S.session) fail(e.message); }
+
+function postsView(r) {
+  var fbHead = '<tr><th>Date</th><th>Kind</th><th>Post</th><th class="n">Views</th><th class="n">Viewers</th><th class="n">Reactions</th><th class="n">Comments</th><th class="n">Shares</th><th></th></tr>';
+  var igHead = '<tr><th>Date</th><th>Kind</th><th>Post</th><th class="n">Views</th><th class="n">Reach</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th></tr>';
+  var cells = function (x) { return '<td>' + day(x.date) + '</td><td>' + esc(x.kind) + '</td><td class="t">' + esc(x.text || '(no text)') + ' ' + link(x.link, 'Open') + '</td><td class="n">' + n(x.views) + '</td><td class="n">' + n(x.reach) + '</td><td class="n">' + n(x.likes) + '</td><td class="n">' + n(x.comments) + '</td><td class="n">' + n(x.shares) + '</td>'; };
+  var ig = r.page.instagram;
+  document.getElementById('posts').innerHTML =
+    '<h3>Facebook Page: ' + esc(r.page.name) + '</h3>' + guide('<b>pages_read_engagement</b> and <b>pages_read_user_content</b> read the Page\'s posts and their totals. <b>read_insights</b> reads views and viewers. Click <b>Read comments</b> to load what people wrote on a post, live.') +
+    (r.facebook.length ? '<div class="scroll"><table>' + fbHead + r.facebook.map(function (x) { return '<tr>' + cells(x) + '<td><button class="link" data-c="' + esc(x.id) + '">Read comments</button></td></tr>'; }).join('') + '</table></div>' : '<p>No posts on this Page yet.</p>') +
+    (ig ? '<h3>Instagram: @' + esc(ig.username) + '</h3>' + guide('<b>instagram_basic</b> reads the account\'s posts. <b>instagram_manage_insights</b> reads views, reach, shares and saves.') +
+      (r.instagram_error ? '<p class="error">' + esc(r.instagram_error) + '</p>' : r.instagram.length ? '<div class="scroll"><table>' + igHead + r.instagram.map(function (x) { return '<tr>' + cells(x) + '<td class="n">' + n(x.saves) + '</td></tr>'; }).join('') + '</table></div>' : '<p>No posts on this account yet.</p>') : '');
+  document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { comments(b); }; });
+}
+function comments(b) {
+  var row = b.closest('tr'), next = row.nextElementSibling;
+  if (next && next.dataset.for) { next.remove(); b.textContent = 'Read comments'; return; }
+  var tr = document.createElement('tr'), page = S.page.name; tr.dataset.for = b.dataset.c;
+  tr.innerHTML = '<td colspan="9"><div class="comments">Loading comments...</div></td>'; row.after(tr); b.textContent = 'Hide comments';
+  var box = tr.querySelector('.comments');
+  call('comments', { page_id: S.page.id, post_id: b.dataset.c }).then(function (r) {
+    box.innerHTML = '<p><b>Comments on this ' + esc(page) + ' post</b></p>' + (r.comments.length ? r.comments.map(function (c) {
+      return '<p>' + esc(c.text) + '<br><span class="muted">' + day(c.date) + (c.likes ? ' · ' + n(c.likes) + (c.likes === 1 ? ' like' : ' likes') : '') + '</span></p>'; }).join('') : '<p>No comments on this post yet.</p>');
+  }).catch(function (e) { box.textContent = e.message; if (!S.session) fail(e.message); });
+}
+
+// ---------- 4. hashtag search ----------
+function search(p, mine) {
+  var tag = document.getElementById('tag').value, go = document.getElementById('go'), out = document.getElementById('hash');
+  if (go.disabled) return;
+  go.disabled = true; go.textContent = 'Searching...'; out.innerHTML = '';
+  var done = function () { go.disabled = false; go.textContent = 'Search'; };
+  call('hashtag', { page_id: p.id, tag: tag }).then(function (r) {
+    done(); if (!mine()) return;
+    if (!r.posts.length) { out.innerHTML = '<h3>Results for #' + esc(r.tag) + '</h3><p>Instagram has no top posts for this hashtag right now.</p>'; return; }
+    var top = r.kinds[0].count;
+    out.innerHTML = '<h3>Results for #' + esc(r.tag) + ': ' + r.posts.length + ' top posts</h3>' +
+      '<p class="muted">Kinds of post in these results</p>' + r.kinds.map(function (k) { return '<div class="kind"><span>' + esc(k.kind) + '</span><i style="width:' + Math.round(100 * k.count / top) + '%"></i><b>' + k.count + '</b></div>'; }).join('') +
+      '<div class="scroll" style="margin-top:14px"><table><tr><th>Date</th><th>Kind</th><th>Caption</th><th class="n">Likes</th><th class="n">Comments</th></tr>' +
+      r.posts.map(function (x) { return '<tr><td>' + day(x.date) + '</td><td>' + esc(x.kind) + '</td><td class="t">' + esc(x.text || '(no caption)') + ' ' + link(x.link, 'Open') + '</td><td class="n">' + (x.likes === null ? 'Hidden' : n(x.likes)) + '</td><td class="n">' + n(x.comments) + '</td></tr>'; }).join('') + '</table></div>';
+  }).catch(function (e) { done(); slot('hash', e, mine); });
+}
+
+// ---------- start ----------
+off.onclick = function () {
+  off.disabled = true;
+  call('disconnect').then(function () { off.disabled = false; signOut(); fail(''); }).catch(function (e) { off.disabled = false; fail(e.message); });
+};
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.get('guide') === '1') store('ais_guide', '1');
+  if (store('ais_guide') === '1') document.body.classList.add('guided');
+  if (location.search) history.replaceState(null, '', location.pathname);   // the sign-in code never stays in the address
+  if (q.get('state')) {
+    var want = store('ais_state'); store('ais_state', null);
+    if (!want || want !== q.get('state')) { startView(); return fail('This sign-in did not start in this window. Tap Connect with Facebook to try again.'); }
+    if (!q.get('code')) { startView(); return fail('Facebook was closed before it finished, so nothing changed. Tap Connect with Facebook to try again.'); }
+    wait('Finishing the connection...');
+    call('finish', { code: q.get('code'), state: q.get('state') }).then(function (r) { S.session = r.session; S.pages = r.pages; store('ais_session', r.session); pagesView(); })
+      .catch(function (e) { startView(); fail(e.message); });
+    return;
+  }
+  S.session = store('ais_session') || '';
+  if (!S.session) return startView();
+  wait('Loading your Pages...');
+  call('pages').then(function (r) { S.pages = r.pages; pagesView(); }).catch(function (e) { if (S.session) wait('Reload this page to try again.'); fail(e.message); });
+})();
+</script>
+</body>
+</html>
