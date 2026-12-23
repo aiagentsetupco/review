@@ -309,7 +309,7 @@ function pairHtml() {
   var t = W.tally || {}, mine = ROLE === 'mike';
   return '<div class="wide"><h2>Which would you rather post?</h2><div class="meta">A blind test: one is ' + (mine ? 'the manager\'s' : 'your manager\'s') + ' post, one is ours. We won\'t say which. Separate from the Yes/No score.</div>' +
     '<div class="pair">' + side('A', pr.a, both && pr.a_video) + side('B', pr.b, both && pr.b_video) + '</div>' +
-    '<div class="meta" style="margin-top:8px">' + (pr.pick ? 'Saved: ' + pr.pick + '. Tap the other to change it.' : 'No answer: this week\'s pair simply doesn\'t count.') + '</div>' +
+    '<div class="meta" style="margin-top:8px">' + (pr.pick ? 'Saved: ' + pr.pick + '. Tap the other to change it.' : 'No pick: this week\'s pair doesn\'t count.') + '</div>' +
     (mine ? '<div class="reveal">Mike only: ours is "' + esc(pr.ours_hook) + '", the manager\'s is <a href="' + esc(pr.manager) + '" target="_blank">this post</a>.' +
       (pr.picked ? ' Picked: <b>' + (pr.picked === 'ours' ? 'ours' : 'the manager\'s') + '</b>.' : '') +
       ' Blind pair so far: ours picked ' + (t.pair_ours || 0) + ' of ' + (t.pair_rated || 0) + ' weeks.</div>' : '') + '</div>';
