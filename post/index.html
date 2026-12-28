@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Review a post</title>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* One post, phone first: opened from the "Review and schedule" button in a POST TO REVIEW email. */
+  :root { --dark:#1d1d1f; --accent:#006EFE; --bg:#f5f6f8; --muted:#6b6b70; --ok:#1e8e3e; --warn:#b35c00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--dark); font:16px/1.5 Nunito, Arial, sans-serif; }
+  .wrap { max-width:520px; margin:0 auto; padding:0 0 40px; }
+  header { padding:14px 16px 10px; }
+  header .who { font-weight:800; font-size:17px; }
+  header .sub { color:var(--muted); font-size:13px; }
+  .pill { display:inline-block; font-size:12px; font-weight:700; border-radius:20px; padding:2px 10px; background:#eef0f3; color:var(--muted); margin-left:6px; text-transform:capitalize; }
+  .media { position:relative; background:#111; display:flex; overflow-x:auto; scroll-snap-type:x mandatory; }
+  .media > * { flex:0 0 100%; width:100%; scroll-snap-align:center; aspect-ratio:4/5; object-fit:contain; background:#111; display:block; }
+  .media.reel > * { aspect-ratio:9/16; max-height:60vh; }   /* leaves Schedule in reach on a phone */
+  .play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border:0; border-radius:40px; padding:14px 22px;
+          background:rgba(255,255,255,.92); font:800 16px Nunito, Arial; color:var(--dark); box-shadow:0 4px 16px rgba(0,0,0,.25); }
+  .count { position:absolute; right:10px; top:10px; background:rgba(0,0,0,.55); color:#fff; font-size:12px; border-radius:12px; padding:2px 8px; }
+  .sec { background:#fff; margin:10px 0 0; padding:14px 16px; }
+  .hook { font-size:20px; font-weight:800; margin:0 0 6px; line-height:1.3; }
+  .cap { white-space:pre-wrap; font-size:15px; }
+  h3 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; }
+  .notes { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:14px; color:#6b4300; }
+  .snd { display:flex; gap:10px; align-items:center; font-size:14px; }
+  .snd img { width:44px; height:44px; border-radius:6px; object-fit:cover; flex:none; }
+  .snd a { color:var(--accent); }
+  .snd button { margin-top:6px; font:700 14px Nunito, Arial; border:1px solid #ccd; background:#fff; border-radius:18px; padding:6px 12px; color:var(--dark); }
+  .meta { font-size:13px; color:var(--muted); }
+  .when { display:flex; gap:8px; margin:8px 0; }
+  .when input { flex:1; min-width:0; font:600 17px Nunito, Arial; padding:10px; border:1px solid #ccd; border-radius:10px; background:#fff; color:var(--dark); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
+  .chips button { font:700 14px Nunito, Arial; border:1px solid #ccd; background:#fff; border-radius:18px; padding:6px 12px; color:var(--dark); }
+  .chips button.on { border-color:var(--accent); color:var(--accent); }
+  .big { display:block; width:100%; text-align:center; font:800 18px Nunito, Arial; border-radius:12px; padding:15px; border:0; text-decoration:none; margin:0 0 10px; }
+  .go { background:var(--ok); color:#fff; }
+  .redo { background:#fff; color:var(--bad); border:2px solid var(--bad); }
+  .later { background:#fff; color:var(--dark); border:1px solid #ccd; font-size:16px; }
+  .big:disabled { opacity:.5; }
+  .done { text-align:center; padding:22px 16px; }
+  .done .tick { width:56px; height:56px; border-radius:50%; background:var(--ok); color:#fff; font-size:32px; line-height:56px; margin:0 auto 10px; }
+  .done .msg { font-size:20px; font-weight:800; }
+  .err { color:var(--bad); font-weight:700; margin:0 0 10px; display:none; }
+  .bad-box { background:#fdecea; color:#7a1712; border-radius:10px; padding:10px 12px; margin:0 0 12px; font-size:15px; }
+  .chips button:disabled { opacity:.35; text-decoration:line-through; }
+  /* already scheduled: modes, week strip, clash warning, replace (Slots.gs decides the times) */
+  .modes { display:flex; gap:6px; margin:0 0 10px; }
+  .modes button { flex:1; font:800 14px Nunito, Arial; border:1px solid #ccd; background:#fff; border-radius:10px; padding:9px 6px; color:var(--dark); }
+  .modes button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .strip { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin:6px 0 12px; }
+  .day { border:1px solid #e4e4e8; border-radius:8px; padding:4px; min-height:58px; font-size:11px; background:#fff; }
+  .day .dn { font-weight:800; color:var(--muted); }
+  .day.pick { border:2px solid var(--accent); }
+  .day.two { border:2px solid var(--bad); }
+  .chip { display:flex; gap:3px; align-items:center; margin-top:3px; overflow:hidden; white-space:nowrap; }
+  .chip img, .chip .vid, .clash img, .clash .vid, .rpl img, .rpl .vid { width:20px; height:20px; border-radius:4px; object-fit:cover; flex:none; background:#111; color:#fff; font-size:9px; display:flex; align-items:center; justify-content:center; }
+  .chip.new { color:var(--accent); font-weight:800; }
+  .chip.gone { opacity:.45; text-decoration:line-through; }
+  .clash { background:#fdecea; color:#7a1712; border-radius:10px; padding:10px 12px; margin:0 0 12px; font-size:14px; }
+  .clash .row, .rpl button { display:flex; gap:8px; align-items:center; margin:6px 0; }
+  .clash img, .clash .vid, .rpl img, .rpl .vid { width:40px; height:40px; font-size:14px; }
+  .clash .modes button { font-size:13px; }
+  .rep { background:#e3edff; color:#003b8e; border-radius:10px; padding:10px 12px; margin:0 0 12px; font-size:14px; }
+  .rep a, .lnk { color:var(--accent); cursor:pointer; text-decoration:underline; }
+  .rpl button { width:100%; text-align:left; font:600 14px Nunito, Arial; border:1px solid #ccd; background:#fff; border-radius:10px; padding:8px; color:var(--dark); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="hd"></header>
+  <div id="media"></div>
+  <div class="sec" id="act"></div>
+  <div class="sec"><div class="hook" id="hook"></div><div id="snd"></div></div>
+  <div class="sec"><h3>Caption</h3><div class="cap" id="cap"></div></div>
+  <div id="extra"></div>
+</div>
+<script>
+var EXEC = 'https://script.google.com/macros/s/AKfycbzZJK8SCAbuH8iHAHqUMw19vcLUQUMqgqGn0S30lJdBsm2dpMWAq-jLN5qV1EP8R7pZxg/exec';
+// Loads the post with no cookies (no Google sign-in), then runs the page. Built by scripts/build_review_page.py.
+function post_(body, done, fail) {
+  fetch(EXEC, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); }).then(function (j) { done(j); })
+    .catch(function () { fail('No answer came back. Check your connection, reload this page and look before tapping again.'); });
+}
+(function () {
+  var q = new URLSearchParams(location.search), k = q.get('k'), s = q.get('s'), a = q.get('a') || 'review';
+  var act = document.getElementById('act'), hd = document.getElementById('hd');
+  function say(t, cls) { act.innerHTML = '<div class="' + (cls || 'meta') + '"></div>'; act.firstChild.textContent = t; }
+  function backLink() {
+    if (k.split('|').length < 4) return;
+    var l = document.createElement('a'); l.className = 'big later'; l.style.marginTop = '14px'; l.textContent = 'Back to the post';
+    l.href = '?k=' + encodeURIComponent(k) + '&s=' + encodeURIComponent(s) + '&a=review'; act.appendChild(l);
+  }
+  if (!k || !s) { say('This link is missing part of its address. Open the link from your email again.', 'bad-box'); return; }
+  var name = k.split('|');
+  if (a === 'ok') {
+    hd.innerHTML = '<div class="who">Looks good</div>'; say('Saving...');
+    post_({ kind: 'p_ok', k: k, s: s }, function (j) { say(j.message, j.ok ? 'rep' : 'bad-box'); backLink(); }, function (t) { say(t, 'bad-box'); });
+    return;
+  }
+  if (a === 'redo') {
+    hd.innerHTML = '<div class="who"></div>'; hd.firstChild.textContent = 'Redo ' + name[0] + ' ' + name[1];
+    act.innerHTML = '<h3>What should change?</h3><textarea id="rn" rows="6" maxlength="1500" style="width:100%;font:16px Nunito, Arial;padding:10px;border:1px solid #ccd;border-radius:10px"></textarea>' +
+      '<p><label><input type="checkbox" id="rl"> Make this a standing rule for every future post for this client</label></p>' +
+      '<div class="err" id="re"></div><button class="big redo" id="rs">Send</button>';
+    document.getElementById('rs').onclick = function () {
+      var b = this, e = document.getElementById('re'), n = document.getElementById('rn').value.trim();
+      function bad(t) { b.disabled = false; b.textContent = 'Send'; e.textContent = t; e.style.display = 'block'; }
+      if (!n) { bad('Write what should change first.'); return; }
+      e.style.display = 'none'; b.disabled = true; b.textContent = 'Sending...';
+      post_({ kind: 'p_redo', k: k, s: s, notes: n, lesson: document.getElementById('rl').checked }, function (j) { if (j.ok) say(j.message, 'rep'); else bad(j.message || 'Something went wrong.'); }, bad);
+    };
+    return;
+  }
+  say('Loading the post...');
+  fetch(EXEC + '?postapi=1&k=' + encodeURIComponent(k) + '&s=' + encodeURIComponent(s), { credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) { say(j.error || 'This link is not valid.', 'bad-box'); return; } document.title = j.title; start(j.data); })
+    .catch(function () { say('We couldn\'t load the post. Check your connection and refresh this page.', 'bad-box'); });
+})();
+function start(D) {
+
+var P = D.post, HEARD = false, busy = false;
+var TZ = '-07:00';   // Arizona, no daylight saving: same as the weekly gallery
+function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fmtWhen(date, time) {
+  var d = new Date(date + 'T12:00:00'), h = +time.split(':')[0], m = time.split(':')[1];
+  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ', ' + ((h % 12) || 12) + ':' + m + (h < 12 ? ' AM' : ' PM');
+}
+function splitWhen(iso) { return { date: String(iso).slice(0, 10), time: String(iso).slice(11, 16) }; }
+function msOf(date, time) { return Date.parse(date + 'T' + time + ':00' + TZ); }
+function addDays(date, n) { var d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function times() { var t = (D.best_times || []).slice(); if (!t.length) t = [P.time || '10:00']; return t.sort(); }
+function defaultWhen() {   // the post's date at the client's best time; if that has passed, the next best time 15+ minutes away
+  var soon = Date.now() + 15 * 60 * 1000, first = (D.best_times || [])[0] || P.time || '10:00';
+  if (msOf(P.date, first) > soon) return { date: P.date, time: first };
+  var today = new Date(Date.now() - 7 * 3600 * 1000).toISOString().slice(0, 10), start = today > P.date ? today : P.date;
+  for (var k = 0; k < 14; k++) {
+    var day = addDays(start, k), ts = times();
+    for (var j = 0; j < ts.length; j++) if (msOf(day, ts[j]) > soon) return { date: day, time: ts[j] };
+  }
+  return { date: addDays(start, 1), time: first };
+}
+// The reel's client preview copy (reel_sound.py bake: the song mixed in) plays as a normal video. Without a current
+// copy, the muted video plays with the song's preview link (fallback). Approved reels post with the song either way.
+var SND_RULE = 'Approved reels post with the song in the preview. Tap Pick another to change it.';
+function bakedUrl() {   // same rule as Gallery.gs bakedVideo_
+  var s = P.ig_sound, v = (P.media || []).filter(function (x) { return x.video; })[0];
+  if (P.format !== 'reel' || !s || s.gone || !s.preview_video_url || String(s.preview_video_audio_id || '') !== String(s.audio_id || '')) return '';
+  if (v && s.preview_video_from && s.preview_video_from !== v.url) return '';
+  return s.preview_video_url;
+}
+function soundLive() { var s = P.ig_sound; return !!(P.format === 'reel' && s && !s.gone && !bakedUrl() && s.preview_url && s.preview_expires_at && new Date(s.preview_expires_at) > new Date()); }
+
+function header() {
+  document.getElementById('hd').innerHTML = '<div class="who">' + esc(D.client_name) + (P.revised ? '<span class="pill">revised</span>' : '') + '</div>' +
+    '<div class="sub">' + esc(fmtWhen(P.date, '12:00').split(',')[0] + ', ' + new Date(P.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) +
+    ' | ' + esc(P.format) + (P.pillar ? ' | ' + esc(P.pillar) : '') + '</div>';
+}
+function media() {
+  var live = soundLive(), m = P.media || [], reel = P.format === 'reel', baked = bakedUrl();
+  var h = m.map(function (x, j) {   // baked: the song is in the video itself, so it plays unmuted with no audio sync
+    return x.video ? '<video src="' + esc(baked || x.url) + '#t=0.5" controls playsinline preload="metadata"' + (live ? ' muted data-snd="1"' : '') + '></video>'
+                   : '<img src="' + esc(x.url) + '" alt="Slide ' + (j + 1) + '">';
+  }).join('');
+  if (!m.length) h = '<div style="color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center">The video isn\'t stored for this post. Check it in Social Planner on a computer.</div>';
+  var el = document.getElementById('media');
+  el.innerHTML = '<div style="position:relative"><div class="media' + (reel ? ' reel' : '') + '" id="strip">' + h + '</div>' +
+    (m.length > 1 ? '<span class="count">' + m.length + ' slides, swipe</span>' : '') +
+    (live && m.length && m[0].video ? '<button class="play" id="play">&#9654; Play with sound</button>' : '') + '</div>' +
+    (live ? '<audio id="au" src="' + esc(P.ig_sound.preview_url) + '" preload="auto" data-start="' + (+P.ig_sound.start_s || 0) + '"></audio>' : '');
+}
+function soundHtml() {
+  var s = P.ig_sound;
+  if (P.format !== 'reel') return '';
+  if (!s) return P.ig_sound_note ? '<div class="meta">' + esc(P.ig_sound_note) + '</div>' : '';
+  var name = '<b>' + esc(s.title || 'Instagram sound') + '</b>' + (s.artist ? ' by ' + esc(s.artist) : '');
+  var link = s.audio_page_url ? ' <a href="' + esc(s.audio_page_url) + '" target="_blank">Listen on Instagram</a>' : '';
+  var cover = s.cover_url ? '<img src="' + esc(s.cover_url) + '" alt="">' : '';
+  if (s.gone) return '<div class="snd">' + cover + '<div>' + name + ' is no longer offered by Instagram. This reel posts with our own music, as you hear it.</div></div>';
+  if (P.recut_pending) return '<div class="snd">' + cover + '<div>New sound: ' + name + '. Re-cutting the reel to it; the new version arrives in about 15 minutes.</div></div>';
+  if (P.sound_pending) return '<div class="snd">' + cover + '<div>Picking another sound for this reel. Refresh in about 5 minutes.</div></div>';
+  var locked = P.status === 'scheduled' || P.status === 'scheduling';
+  // Pick another: the week's gallery record only (a one-post record has no week to re-pick in)
+  var another = !locked && D.in_week ? '<button id="another">Pick another</button>' : '';
+  var rule = locked ? '' : (D.in_week ? SND_RULE : 'Approved reels post with the song in the preview. To change it, tap Redo with notes.') + ' ';
+  if (bakedUrl()) return '<div class="snd">' + cover + '<div>Song: ' + name + link +
+    '<div class="meta">The reel plays with this song. ' + rule + 'Instagram picks which part of the sound plays.</div>' + another + '</div></div>';
+  if (soundLive()) return '<div class="snd">' + cover + '<div>Song: ' + name + link +
+    '<div class="meta">Plays with the video. ' + rule + 'Instagram picks which part of the sound plays.</div>' + another + '</div></div>';
+  return '<div class="snd">' + cover + '<div>You\'re hearing our stand-in music. Posts with: ' + name + link +
+    '<div class="meta">' + (D.sound_refreshing ? 'A fresh preview of the real sound is on its way. Refresh in about 5 minutes. ' : '') +
+    (locked ? '' : 'Approved reels post with this song, not the stand-in music.' + (D.in_week ? ' Tap Pick another to change it.' : ' To change it, tap Redo with notes.')) + '</div>' + another + '</div></div>';
+}
+function call_(action, payload, ok, fail) {   // scripts/build_review_page.py swaps this for a fetch on review.aiagentsetup.co
+  post_({ kind: 'g_action', k: D.gk, s: D.gs, action: action, payload: payload }, function (j) { if (j.ok) ok(j.view); else fail(j.error || ''); }, fail);
+}
+function pickAnother() {   // same record as the gallery's Pick another (Gallery.gs galleryAction 'sound')
+  var b = document.getElementById('another'); b.disabled = true; b.textContent = 'Saving...';
+  call_('sound', { id: P.id, answer: 'another' }, function (view) {
+    var x = (view.posts || []).filter(function (q) { return q.id === P.id; })[0];
+    if (x) { delete x.thumb; P = x; } else P.sound_pending = true;
+    var keep = pick; render(); pick = keep;
+  }, function (msg) { b.disabled = false; b.textContent = 'Pick another'; showErr(msg || 'Something went wrong. Nothing changed.'); });
+}
+function extra() {
+  var h = '';
+  if (P.checks) h += '<div class="sec"><h3>Checks</h3><div>' + esc(P.checks) + '</div></div>';
+  if (P.notes) h += '<div class="sec"><h3>Reviewer flags</h3><div class="notes">' + esc(P.notes) + '</div></div>';
+  if (P.maker_notes) h += '<div class="sec"><h3>Notes from Claude</h3><div>' + esc(P.maker_notes) + '</div></div>';
+  if (D.in_week) h += '<div class="sec meta">This post is also in the gallery for the week of ' + esc(D.in_week) + '. Scheduling here updates it there.</div>';
+  document.getElementById('extra').innerHTML = h;
+}
+var pick = null;
+var STALE_MIN = D.stale_min || 20;
+// ---------- already scheduled (Slots.gs decides the times; this page only shows them) ----------
+var SL = D.slots || { existing: [], plans: { pace: {}, often: {} }, defaults: { picks: {}, moved: false }, replaceable: [], rules: {}, today: '', note: '' };
+var REP = null, MODE = '';   // REP: the scheduled post this one replaces; MODE: pace | often | replace | ''
+function plainWhen(date, time) {   // "Tue Dec 15 9:00 AM"
+  var h = +time.split(':')[0];
+  return new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(/,/g, '') +
+    ' ' + ((h % 12) || 12) + ':' + time.split(':')[1] + (h < 12 ? ' AM' : ' PM');
+}
+function clock(time) { return plainWhen('2026-01-01', time).split(' ').slice(3).join(' '); }
+function thumbHtml(e) {
+  if (e.thumb) return '<img src="' + esc(e.thumb) + '" alt="">';
+  return '<span class="vid">' + (/\.(mp4|mov)/i.test(e.media_url || '') || e.format === 'reel' ? '&#9654;' : '&#9634;') + '</span>';
+}
+function clashes() { return pick ? SL.existing.filter(function (e) { return e.date === pick.date && e.id !== P.id && !(REP && REP.id === e.id); }) : []; }
+function canReplace(id) { return SL.replaceable.some(function (e) { return e.id === id; }); }
+function startPick() {   // the planned time when it is open, else Keep my pace (Slots.gs defaultSlots_), else the old default
+  var d = (SL.defaults.picks || {})[P.id];
+  if (d && !tooSoon(d.date, d.time)) { var pc = SL.plans.pace[P.id]; if (SL.defaults.moved || (pc && pc.date === d.date && pc.time === d.time)) MODE = 'pace'; return { date: d.date, time: d.time }; }
+  return defaultWhen();
+}
+function addDay(date, n) { var d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function stripHtml() {
+  var today = SL.today || azToday(), n = 14;
+  while (n < 28 && pick && addDay(today, n - 1) < pick.date) n += 7;
+  var h = '';
+  for (var k = 0; k < n; k++) {
+    var d = addDay(today, k), ex = SL.existing.filter(function (e) { return e.date === d; }), mine = pick && pick.date === d;
+    var clash = mine && ex.some(function (e) { return !(REP && REP.id === e.id); }), dt = new Date(d + 'T12:00:00');
+    h += '<div class="day' + (clash ? ' two' : mine ? ' pick' : '') + '"><div class="dn">' + dt.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2) + ' ' + dt.getDate() + '</div>' +
+      ex.map(function (e) { return '<div class="chip' + (REP && REP.id === e.id ? ' gone' : '') + '" title="' + esc(plainWhen(e.date, e.time) + ': ' + e.title) + '">' + thumbHtml(e) + esc(clock(e.time).replace(':00', '').replace(' ', '')) + '</div>'; }).join('') +
+      (mine ? '<div class="chip new">This</div>' : '') + '</div>';
+  }
+  return '<h3 style="margin-top:4px">Already scheduled</h3><div class="meta">Next ' + n + ' days. Blue = this post. Red = a day with two posts. <a class="lnk" data-refresh="1">Refresh</a></div>' +
+    (SL.note ? '<div class="meta" style="color:var(--warn)">' + esc(SL.note) + '</div>' : '') + '<div class="strip">' + h + '</div>';
+}
+function modesHtml() {
+  var b = function (m, label) { return '<button data-mode="' + m + '" class="' + (MODE === m ? 'on' : '') + '">' + label + '</button>'; };
+  return '<div class="modes">' + b('pace', 'Keep my pace') + b('often', 'More often') + (SL.replaceable.length ? b('replace', 'Replace a post') : '') + '</div>';
+}
+function warnHtml() {
+  if (REP) return '<div class="rep">Takes the place of <b>"' + esc(REP.title) + '"</b> (' + esc(plainWhen(REP.date, REP.time)) + '). That post goes back to drafts when you tap Schedule. <a data-unrep="1">Undo</a></div>';
+  if (MODE === 'replace') {
+    return '<div class="rep">Tap the post to replace. It goes back to drafts; this one takes its time.<div class="rpl">' + SL.replaceable.map(function (e) {
+      return '<button data-rep-id="' + esc(e.id) + '">' + thumbHtml(e) + '<span><b>' + esc(plainWhen(e.date, e.time)) + '</b><br>' + esc(e.title) + '</span></button>'; }).join('') + '</div></div>';
+  }
+  var cl = clashes();
+  if (!cl.length) return '';
+  return '<div class="clash"><b>Heads up:</b> ' + esc(plainWhen(pick.date, pick.time).split(' ').slice(0, 3).join(' ')) + ' already has ' + (cl.length > 1 ? cl.length + ' posts' : 'a post') + ':' +
+    cl.map(function (e) { return '<div class="row">' + thumbHtml(e) + '<span>' + esc(clock(e.time)) + ' "' + esc(e.title) + '"</span></div>'; }).join('') +
+    '<div class="modes"><button data-mode="pace">Keep my pace</button><button data-mode="often">More often</button>' +
+    (canReplace(cl[0].id) ? '<button data-rep-id="' + esc(cl[0].id) + '">Replace that post</button>' : '') + '</div></div>';
+}
+function setMode(m) {
+  if (m === 'replace') { MODE = MODE === 'replace' ? '' : 'replace'; REP = null; act(); return; }
+  var x = (SL.plans[m] || {})[P.id];
+  if (!x) { showErr('No open time found. Pick a time by hand.'); return; }
+  MODE = m; REP = null; pick = { date: x.date, time: x.time }; act();
+}
+function chooseReplace(id) {
+  var e = SL.replaceable.filter(function (x) { return x.id === id; })[0];
+  if (!e) return showErr('That post can\'t be replaced now: it is under 10 minutes away.');
+  if (!confirm('Replace ' + plainWhen(e.date, e.time) + ' post "' + e.title + '" with this one? The old post goes back to drafts.')) return;
+  REP = e; MODE = 'replace'; pick = { date: e.date, time: e.time }; act();
+}
+function azToday() { return new Date(Date.now() - 7 * 3600 * 1000).toISOString().slice(0, 10); }
+function minMs() { return Date.now() + 10 * 60 * 1000; }   // same floor as the server (Gallery.gs schedule_now)
+function minTimeFor(date) {   // earliest time allowed on that Arizona day, rounded up to 5 minutes; '' if any time is fine
+  if (date > azToday()) return '';
+  var t = new Date(minMs() - 7 * 3600 * 1000), mins = Math.ceil((t.getUTCHours() * 60 + t.getUTCMinutes()) / 5) * 5;
+  if (date < azToday() || mins >= 24 * 60) return '23:59';
+  return ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + mins % 60).slice(-2);
+}
+function tooSoon(date, time) { return !date || !time || msOf(date, time) < minMs(); }
+// What happened to the last Schedule tap, shown whenever the page is reopened.
+function statusBox() {
+  var st = P.status, w = P.scheduled_for ? splitWhen(P.scheduled_for) : null, at = w ? fmtWhen(w.date, w.time) : '';
+  if (st === 'scheduled') {
+    var meta = P.publisher === 'meta';
+    return '<div class="done"><div class="tick">&#10003;</div><div class="msg">' + (meta ? 'Queued for ' : 'Scheduled for ') + esc(at) + '.</div>' +
+      '<div class="meta" style="margin-top:6px">' + (meta ? 'Our Instagram route posts it at that time' + (P.sound_result ? '.' : ', with its sound.') :
+        'You can still change or cancel it in Social Planner.') + (P.sound_result ? ' ' + esc(P.sound_result) + '.' : '') +
+      (P.replaces ? ' It took the place of "' + esc(P.replaces.title) + '", which is back in drafts.' : '') + '</div></div>';
+  }
+  if (st === 'scheduling' && P.requested_at && Date.now() - Date.parse(P.requested_at) <= STALE_MIN * 60 * 1000)
+    return '<div class="done"><div class="msg">Sending it for ' + esc(at) + '...</div>' +
+      (P.replaces ? '<div class="meta" style="margin-top:6px">Replacing "' + esc(P.replaces.title) + '". That post goes back to drafts.</div>' : '') +
+      '<div class="meta" style="margin-top:6px">Not booked yet. This page shows "Queued" or "Scheduled" once it is confirmed (a few minutes). If it fails you get a "Not scheduled" email and it stays a draft.</div></div>';
+  return '';
+}
+function problemBox() {
+  if (P.status === 'schedule failed')
+    return '<div class="bad-box"><b>Not scheduled:</b> ' + esc(P.error || 'no reason given') + '.' + (P.scheduled_for ? ' (You picked ' + esc(fmtWhen(splitWhen(P.scheduled_for).date, splitWhen(P.scheduled_for).time)) + '.)' : '') +
+      ' Pick a new time below.</div>';
+  if (P.status === 'scheduling')
+    return '<div class="bad-box"><b>Not confirmed:</b> the Schedule tap for ' + esc(P.scheduled_for ? fmtWhen(splitWhen(P.scheduled_for).date, splitWhen(P.scheduled_for).time) : 'this post') +
+      ' never reported back, so it may not be booked. Pick a time and tap Schedule again.</div>';
+  return '';
+}
+function act() {
+  var el = document.getElementById('act'), st = P.status, done = statusBox();
+  if (done) { el.innerHTML = done; return; }
+  if (st === 'changes requested') {
+    el.innerHTML = '<div class="notes">A redo was requested: ' + esc(P.change_notes) + '. The revised post arrives in a new email in about 25 minutes.</div>';
+    return;
+  }
+  pick = pick || startPick();
+  var today = azToday(), minT = minTimeFor(pick.date), late = tooSoon(pick.date, pick.time);
+  el.innerHTML = problemBox() + '<h3>When should it post?</h3>' + modesHtml() +
+    '<div class="when"><input type="date" id="dd" min="' + today + '" value="' + pick.date + '"><input type="time" id="tt" step="300"' + (minT ? ' min="' + minT + '"' : '') + ' value="' + pick.time + '"></div>' +
+    '<div class="chips">' + times().map(function (t) { var past = tooSoon(pick.date, t);
+      return '<button data-t="' + t + '" class="' + (t === pick.time ? 'on' : '') + '"' + (past ? ' disabled title="Already passed"' : '') + '>' + esc(fmtWhen(pick.date, t).split(', ').pop()) + '</button>'; }).join('') + '</div>' +
+    '<div class="meta" style="margin:-4px 0 10px">Best times for ' + esc(D.client_name) + '. Arizona time.</div>' +
+    warnHtml() + stripHtml() +
+    '<div class="err" id="err"' + (late ? ' style="display:block"' : '') + '>' + (late ? 'That time has passed or is under 10 minutes away. Pick a later time.' : '') + '</div>' +
+    '<button class="big go" id="go"' + (late ? ' disabled' : '') + '>Schedule</button>' +
+    '<a class="big redo" href="' + esc(D.redo_url) + '" target="_top">Redo with notes</a>' +
+    '<a class="big later" href="' + esc(D.later_url) + '" target="_top">Looks good, I\'ll schedule later</a>' +
+    '<div class="meta">Schedule sends it to Instagram at that time. "Later" only saves your answer; nothing is scheduled.</div>';
+}
+function render() { header(); media(); document.getElementById('hook').textContent = P.hook || ''; document.getElementById('snd').innerHTML = soundHtml();
+  document.getElementById('cap').textContent = P.caption || ''; extra(); act(); }
+
+// ---------- the sound plays with the muted video, kept in sync (same as the weekly gallery) ----------
+function au() { return document.getElementById('au'); }
+function syncAudio(v, a, play) {
+  var t = (+a.dataset.start || 0) + v.currentTime;
+  if (a.duration && isFinite(a.duration) && a.duration > 0) t = t % a.duration;
+  try { if (Math.abs(a.currentTime - t) > 0.25) a.currentTime = t; } catch (err) {}
+  if (play) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); }
+}
+['play', 'pause', 'ended', 'seeked', 'volumechange'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) {
+    var v = e.target, a = au();
+    if (!v || v.tagName !== 'VIDEO' || !v.dataset.snd || !a) return;
+    if (ev === 'play') { syncAudio(v, a, true); var b = document.getElementById('play'); if (b) b.style.display = 'none'; }
+    else if (ev === 'pause' || ev === 'ended') a.pause();
+    else if (ev === 'seeked') syncAudio(v, a, !v.paused);
+    else if (ev === 'volumechange') { if (!v.muted) v.muted = true; a.volume = v.volume; }
+  }, true);
+});
+document.addEventListener('playing', function (e) { if (e.target && e.target.tagName === 'AUDIO') HEARD = true; }, true);
+document.addEventListener('error', function (e) {   // preview link failed: show our music and the sound's name
+  if (!e.target || e.target.tagName !== 'AUDIO') return;
+  P.ig_sound = Object.assign({}, P.ig_sound, { preview_expires_at: '' });
+  var keep = pick; render(); pick = keep;
+}, true);
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.id === 'play') {   // both start inside the tap itself, so phones allow the sound
+    var v = document.querySelector('video[data-snd]'), a = au();
+    if (a) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    if (v) v.play();
+    t.style.display = 'none';
+  }
+  if (t.dataset && t.dataset.t) { pick = { date: document.getElementById('dd').value, time: t.dataset.t }; REP = null; MODE = ''; act(); }
+  if (t.dataset && t.dataset.mode) setMode(t.dataset.mode);
+  var rb = t.closest ? t.closest('[data-rep-id]') : null;
+  if (rb) chooseReplace(rb.dataset.repId);
+  if (t.dataset && t.dataset.unrep) { REP = null; MODE = ''; act(); }
+  if (t.dataset && t.dataset.refresh) {
+    call_('refresh_schedule', {}, function () { t.textContent = 'Refreshing. Reload this page in about a minute.'; }, function (msg) { showErr(msg || 'The refresh could not start.'); });
+  }
+  if (t.id === 'go' && !busy) schedule();
+  if (t.id === 'another' && !t.disabled) pickAnother();
+});
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'dd' || e.target.id === 'tt') { pick = { date: document.getElementById('dd').value, time: document.getElementById('tt').value }; REP = null; MODE = ''; act(); }
+});
+function showErr(m) { var x = document.getElementById('err'); x.textContent = m; x.style.display = 'block'; }
+function schedule() {
+  var date = document.getElementById('dd').value, time = document.getElementById('tt').value;
+  if (!date || !time) return showErr('Pick a day and a time.');
+  if (tooSoon(date, time)) return showErr('That time has passed or is under 10 minutes away. Pick a later time.');
+  busy = true; var b = document.getElementById('go'); b.disabled = true; b.textContent = 'Scheduling...';
+  call_('schedule_now', { id: P.id, when: date + 'T' + time + ':00' + TZ, heard: HEARD ? [P.id] : [], replaces: REP ? REP.id : '' }, function (view) {
+    busy = false;
+    var x = (view.posts || []).filter(function (q) { return q.id === P.id; })[0];
+    if (x) { delete x.thumb; P = x; }
+    if (view.slots) SL = view.slots;
+    act(); document.getElementById('act').scrollIntoView({ block: 'center' });
+  }, function (msg) {
+    busy = false; b.disabled = false; b.textContent = 'Schedule'; showErr(msg || 'Something went wrong. Nothing was scheduled.');
+  });
+}
+render();
+}
+</script>
+</body>
+</html>
