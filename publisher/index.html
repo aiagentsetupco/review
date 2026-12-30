@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>AIS Social Publisher</title>
+<!-- Server half: apps-script/Publisher.gs. Add &guide=1 to show which Meta permission each part uses (for App Review). -->
+<style>
+  :root { --blue: #006EFE; --navy: #001C52; --gray: #5b6b85; --line: #d8e0ea; --tint: #F1F5FB; --ok: #17803d; --bad: #b3261e; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--tint); color: var(--navy); font: 17px/1.5 Arial, sans-serif; }
+  header { background: #fff; border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1040px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 20px; } .brand span { color: var(--gray); font-weight: 400; font-size: 14px; display: block; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 10px; } h2 { font-size: 22px; margin: 0 0 6px; } p { margin: 0 0 12px; }
+  .muted { color: var(--gray); font-size: 15px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin: 0 0 20px; }
+  .narrow { max-width: 600px; margin: 32px auto; }
+  button, .btn { display: inline-block; font: 700 17px Arial, sans-serif; border-radius: 8px; padding: 12px 22px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; text-decoration: none; }
+  button.plain { background: #fff; color: var(--navy); border-color: #8495ad; font-weight: 400; font-size: 15px; padding: 9px 14px; }
+  button:disabled { opacity: .55; cursor: default; } :focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+  .choices { display: grid; gap: 12px; margin-top: 16px; }
+  .choices button { text-align: left; background: #fff; color: var(--navy); border: 2px solid var(--line); padding: 16px; width: 100%; font-size: 18px; }
+  .choices button:hover { border-color: var(--blue); } .choices small { display: block; color: var(--gray); font-weight: 400; font-size: 15px; }
+  .who { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; border-radius: 12px; padding: 14px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .who .me { display: flex; gap: 14px; align-items: center; } .who img { width: 52px; height: 52px; border-radius: 50%; background: #fff; }
+  .who b { font-size: 22px; display: block; line-height: 1.25; } .who span { font-size: 15px; color: #d5def0; }
+  #top { display: contents; } #posts .card { scroll-margin-top: 125px; }   /* the account bar stays in view while scrolling */
+  .two { display: grid; grid-template-columns: 230px 1fr; gap: 24px; align-items: start; } @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+  video, .novid { width: 100%; max-height: 410px; background: var(--navy); border-radius: 10px; display: block; } .novid { min-height: 230px; color: #d5def0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; font-size: 15px; }
+  label { font-weight: 700; display: block; margin: 0 0 14px; }
+  textarea, input { display: block; width: 100%; margin-top: 6px; font: 17px/1.45 Arial; padding: 11px 12px; border: 1px solid #8495ad; border-radius: 8px; color: var(--navy); background: #fff; }
+  input[type=datetime-local] { max-width: 300px; }
+  .cap { white-space: pre-wrap; font-size: 18px; overflow-wrap: anywhere; }
+  .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 16px; } .steps li { flex: 1 1 110px; font-size: 15px; font-weight: 700; color: var(--gray); border-top: 5px solid var(--line); padding-top: 6px; }
+  .steps li.on { color: var(--navy); border-color: var(--ok); }
+  .state { border-radius: 10px; padding: 14px 16px; background: var(--tint); margin-top: 14px; } .state b { font-size: 19px; } .state.ok { background: #e6f4ea; } .state.bad { background: #fdecea; color: #7a1a12; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-top: 14px; }
+  .guide { display: none; background: #fff7d6; border: 1px solid #e3c65a; color: #4a3b00; border-radius: 8px; padding: 9px 12px; font-size: 15px; margin: 10px 0; } .guided .guide { display: block; }
+  .error { background: #fdecea; border: 1px solid #e5a29b; color: #7a1a12; border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; }
+  .foot { font-size: 14px; color: var(--gray); } a { color: #0058cc; }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">AIS Social Publisher<span>by AI Agent Setup Co</span></div>
+  <button class="plain" id="disconnect" hidden>Disconnect</button>
+</div></header>
+<main>
+  <div id="error" class="error" role="alert" hidden></div>
+  <div id="top"></div><div id="make"></div><div id="posts" aria-live="polite"></div>
+  <p class="foot">Nothing posts until someone approves and schedules it here. This app never comments, sends messages or manages ads. <a href="https://aiagentsetup.co/privacy-policy">Privacy policy</a> · <a href="https://review.aiagentsetup.co/data-deletion/">Delete my data</a></p>
+</main>
+<script>
+var EXEC = 'https://script.google.com/macros/s/AKfycbzZJK8SCAbuH8iHAHqUMw19vcLUQUMqgqGn0S30lJdBsm2dpMWAq-jLN5qV1EP8R7pZxg/exec';   // same address as ReviewHook.gs EXEC_URL (tests check it)
+var Q = new URLSearchParams(location.search), K = Q.get('p'), S = Q.get('s');
+// The link lets anyone post to the connected account, so it leaves the address bar at once and this tab remembers it.
+// It is also kept for an hour in this browser, in case Facebook's window makes the tab forget.
+(function () {
+  try {
+    if (K && S) { sessionStorage.setItem('ais_pub', JSON.stringify([K, S])); localStorage.setItem('ais_pub', JSON.stringify([K, S, Date.now()])); }
+    else { var t = JSON.parse(sessionStorage.getItem('ais_pub') || 'null'), l = JSON.parse(localStorage.getItem('ais_pub') || 'null'); t = t || (l && Date.now() - l[2] < 36e5 ? l : null); if (t) { K = t[0]; S = t[1]; } }
+    if (K && S && location.search) history.replaceState(null, '', location.pathname);
+  } catch (e) {}
+})();
+var V = null, VID = {}, FORM = { file: null, url: '', seconds: 0 }, WHEN = {}, picking = false, busy = false, polling = false;
+function kept(v) { try { if (v) sessionStorage.setItem('ais_guide', v); return sessionStorage.getItem('ais_guide'); } catch (e) { return v || ''; } }   // the notes stay on after Facebook sends the owner back
+if (kept(Q.get('guide')) === '1') document.body.className = 'guided';
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function guide(t) { return '<div class="guide"><b>For Meta reviewers:</b> ' + t + '</div>'; }
+function fail(m) { $('error').textContent = m || ''; $('error').hidden = !m; if (m) $('error').scrollIntoView({ block: 'center' }); }
+function at(iso) { return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); }
+function answer(r) { return r.json().catch(function () { throw new Error('The app is busy. Wait a minute and try again.'); }); }
+function offline() { throw new Error('No connection. Check your internet, then reload the page and look before you try again.'); }
+function call(action, payload) {
+  return fetch(EXEC, { method: 'POST', credentials: 'omit', body: JSON.stringify({ kind: 'pub_action', p: K, s: S, action: action, payload: payload || {} }) })
+    .then(answer, offline).then(function (j) { if (!j.ok) throw new Error(j.error); return j; });
+}
+// One tap at a time. The button shows what is happening; the page redraws from the server's answer.
+function tap(b, text, action, payload, then) {
+  if (busy) return; busy = true; fail(''); var was = b.textContent; b.disabled = true; b.textContent = text;
+  call(action, payload).then(function (j) { busy = false; if (then) then(j); if (j.view) { var a = V && V.account; V = j.view; if (a && V.account && a.id === V.account.id && !V.account.name && !V.account.picture) V.account = a; draw(); } })
+    .catch(function (e) { busy = false; b.disabled = false; b.textContent = was; fail(e.message); });
+}
+
+// ---------- 1. connect, 2. choose the Page ----------
+function connect(b) { tap(b, 'Opening Facebook...', 'login', {}, function (j) { location.assign(j.login_url); }); }
+function drawTop() {
+  var h = '', a = V.account;
+  if (V.notice) h += '<div class="error">' + esc(V.notice) + '</div>';
+  if (!V.connected) {
+    h += '<div class="card narrow"><h1>Post to your Instagram</h1><p>Connect your Facebook Page and the Instagram account linked to it. Then create a post, approve it, and pick when it goes live.</p>' +
+      guide('this button opens Facebook Login for Business. The owner picks their business, Page and Instagram account, and grants each permission.') +
+      '<p><button data-do="connect">Connect with Facebook</button></p><p class="muted">You can remove access at any time in your Meta Business settings.</p></div>';
+  } else if (!V.chosen || picking) {
+    h += '<div class="card narrow"><h1>Choose where to post</h1><p>These are the Pages you shared, each with its linked Instagram account.</p>' +
+      guide('<b>pages_show_list</b> lists the Pages the owner shared. <b>business_management</b> reaches Pages that a business portfolio owns. <b>instagram_basic</b> reads each linked Instagram username.') +
+      '<div class="choices">' + V.accounts.map(function (x) {
+        return '<button data-do="choose" data-id="' + esc(x.id) + '">' + (x.page ? esc(x.page) + '<small>Facebook Page' + (x.page_id ? ' ID ' + esc(x.page_id) : '') + '</small>' : '') + '<small>Instagram: @' + esc(x.username) + '</small></button>';
+      }).join('') + '</div></div>';
+  } else {
+    h += '<div class="who"><div class="me">' + (a.picture ? '<img src="' + esc(a.picture) + '" alt="">' : '') + '<div><span>Posting to Instagram</span><b>@' + esc(a.username) + '</b><span>' +
+      (a.name ? esc(a.name) + ' · ' : '') + (a.page ? 'Facebook Page: ' + esc(a.page) : 'Instagram ID ' + esc(a.id)) + '</span></div></div><button class="plain" data-do="change">Change account</button></div>' +
+      guide('<b>instagram_basic</b> reads this account\'s username, name and picture, so the owner can see where posts will go.');
+  }
+  if (V.test && V.connected) h += guide('Meta reviewers share this workspace. If you see an account that isn\'t yours, click <b>Disconnect</b> at the top right, then connect your own.');
+  $('top').innerHTML = h; $('disconnect').hidden = !(V.test && V.connected);
+}
+
+// ---------- 3. create a post ----------
+function drawMake() {
+  if (!V.connected || !V.chosen || picking) { $('make').innerHTML = ''; return; }
+  if ($('cap')) return;   // never wipe what someone is typing
+  $('make').innerHTML = '<section class="card"><h2>Create a post</h2><div class="two"><div id="pv"></div><div>' +
+    '<label>Video<input type="file" id="file" accept="video/mp4,video/quicktime,.mp4,.mov"></label><p class="muted" id="finfo">MP4 or MOV, up to ' + V.max_mb + ' MB. Upright videos look best.</p>' +
+    '<label>Caption<textarea id="cap" rows="6" maxlength="2200" placeholder="Write what people will read under the video"></textarea></label>' +
+    '<button data-do="create">Save draft</button></div></div></section>';
+  showFile();
+}
+function showFile() { $('pv').innerHTML = FORM.url ? '<video src="' + FORM.url + '" controls playsinline preload="metadata"></video>' : '<div class="novid">Your video shows here</div>'; }
+function pickFile(f) {
+  fail(''); if (FORM.url && !FORM.kept) URL.revokeObjectURL(FORM.url); FORM = { file: null, url: '', seconds: 0 };
+  if (f && f.size > V.max_mb * 1048576) { fail('That video is ' + Math.ceil(f.size / 1048576) + ' MB. The limit is ' + V.max_mb + ' MB.'); $('file').value = ''; f = null; }
+  if (f) {
+    FORM.file = f; FORM.url = URL.createObjectURL(f); var mine = FORM;
+    $('finfo').textContent = f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB'; showFile();
+    var v = $('pv').firstChild; v.onloadedmetadata = function () { mine.seconds = v.duration; if (v.duration < 3) fail('Instagram needs a video of at least 3 seconds.'); };
+  } else showFile();
+}
+function create(b) {
+  if (busy) return; if (!FORM.file) return fail('Choose a video first.'); if (!$('cap').value.trim()) return fail('Write a caption first.');
+  var r = new FileReader(), f = FORM.file, cap = $('cap').value; b.disabled = true;
+  r.onerror = function () { b.disabled = false; fail('We could not read that file. Choose it again.'); };
+  r.onload = function () {
+    tap(b, 'Saving draft...', 'create', { caption: cap, name: f.name, seconds: FORM.seconds, data: String(r.result).split(',')[1] }, function (j) {
+      VID[j.id] = FORM.url; FORM = { file: null, url: '', seconds: 0 }; $('make').innerHTML = '';
+      setTimeout(function () { var el = $('p-' + j.id); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+    });
+  };
+  r.readAsDataURL(f);
+}
+
+// ---------- 4. approve, schedule, publish ----------
+var STEPS = ['draft', 'approved', 'scheduled', 'published'], NAMES = ['Draft', 'Approved', 'Scheduled', 'Published'];
+function localValue(ms) { var d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+function soon() { return localValue(Math.ceil((Date.now() + 2 * 60000) / 60000) * 60000); }   // 2 to 3 minutes from now
+function drawPost(p) {
+  var n = { draft: 0, approved: 1, scheduled: 2, publishing: 2, failed: 1, published: 3 }[p.status], act = '', to = p.username ? ' to @' + esc(p.username) : '';
+  var pick = V.connected && V.chosen, when = '<div class="row"><label style="margin:0">Date and time<input type="datetime-local" id="w-' + p.id + '" data-when="' + p.id + '" value="' + esc(WHEN[p.id] || soon()) + '"></label><button data-do="schedule" data-id="' + p.id + '">Schedule</button></div>';
+  var rm = '<button class="plain" data-do="remove" data-id="' + p.id + '">Remove</button>';
+  if (p.status === 'draft') act = '<div class="state"><b>Draft</b><br>Check the video and caption. It can\'t post until you approve it.</div><div class="row"><button data-do="approve" data-id="' + p.id + '">Approve</button>' + rm + '</div>';
+  if (p.status === 'approved') act = '<div class="state"><b>Approved</b><br>Pick when it goes live' + (pick ? ' on @' + esc(V.account.username) : '') + '.</div>' + (pick ? when : '<p>Connect with Facebook to schedule it.</p>') + '<div class="row">' + rm + '</div>';
+  if (p.status === 'scheduled') act = '<div class="state"><b>Scheduled for ' + esc(at(p.when)) + '</b><br>It will post' + to + '. <span data-left="' + esc(p.when) + '"></span></div><div class="row"><button class="plain" data-do="cancel" data-id="' + p.id + '">Unschedule</button></div>';
+  if (p.status === 'publishing') act = '<div class="state"><b>Publishing now' + to + '...</b><br>' + (p.step === 'sending' ? 'Sending the video to Instagram.' : 'Instagram is preparing the video. This can take a minute or two.') + '</div>';
+  if (p.status === 'failed') act = '<div class="state bad"><b>Not published</b><br>' + esc(p.error) + '</div>' + (pick ? when : '') + '<div class="row">' + rm + '</div>';
+  if (p.status === 'published') act = '<div class="state ok"><b>&#10003; Published' + to + '</b><br>' + esc(at(p.published_at)) + (p.media_id ? '<br>Instagram post ID ' + esc(p.media_id) : '') + '</div><div class="row">' +
+    (/^https:\/\/([a-z0-9-]+\.)*instagram\.com\//.test(p.permalink) ? '<a class="btn" href="' + esc(p.permalink) + '" target="_blank" rel="noopener noreferrer">View this post on Instagram</a>' : '<span class="muted">Getting the link...</span>') + '</div>';
+  return '<section class="card" id="p-' + p.id + '"><h2>Post ' + p.n + '</h2><ol class="steps">' + NAMES.map(function (t, i) { return '<li class="' + (i <= n ? 'on' : '') + '">' + t + '</li>'; }).join('') + '</ol>' +
+    '<div class="two"><div data-vid="' + p.id + '">' + (VID[p.id] ? '<video src="' + VID[p.id] + '" controls playsinline preload="metadata"></video>' : '<div class="novid"><button class="plain" data-do="video" data-id="' + p.id + '">Show the video</button></div>') + '</div>' +
+    '<div><div class="cap">' + esc(p.caption) + '</div><p class="muted" style="margin-top:8px">' + esc(p.file_name) + ' · ' + p.mb + ' MB' + (p.seconds ? ' · ' + p.seconds + ' seconds' : '') + '</p>' + act +
+    guide({ draft: 'a person approves every post.', approved: '<b>instagram_content_publish</b>: Schedule tells our app when to publish this post to the connected Instagram account.',
+      scheduled: 'at the time shown, our app publishes this post with <b>instagram_content_publish</b>.', publishing: '<b>instagram_content_publish</b> is publishing this post now.',
+      published: '<b>instagram_content_publish</b> published this post. <b>instagram_basic</b> read back its ID and link.', failed: 'the post was not published.' }[p.status]) + '</div></div></section>';
+}
+// Redraw only the posts that changed, so a playing video and a half-typed time are left alone.
+function drawPosts() {
+  var box = $('posts'), seen = {};
+  V.posts.forEach(function (p, i) {
+    var key = JSON.stringify([p, V.connected && V.chosen && V.account.username]), el = $('p-' + p.id); seen['p-' + p.id] = 1;
+    if (!el || el.dataset.key !== key) { var t = document.createElement('div'); t.innerHTML = drawPost(p); var s = t.firstChild; s.dataset.key = key; if (el) el.replaceWith(s); el = s; }
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+  });
+  Array.prototype.slice.call(box.children).forEach(function (el) { if (!seen[el.id]) el.remove(); });
+}
+function draw() { drawTop(); drawMake(); drawPosts(); count(); }
+
+function count() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-when]'), function (el) { if (!WHEN[el.dataset.when] && el !== document.activeElement && !busy) el.value = soon(); });   // the default time never goes stale
+  Array.prototype.forEach.call(document.querySelectorAll('[data-left]'), function (el) {
+    var s = Math.round((Date.parse(el.dataset.left) - Date.now()) / 1000);
+    el.textContent = s <= 0 ? 'Starting...' : s < 3600 ? 'Goes live in ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : '';
+  });
+}
+function poll() {   // only while something is due or on its way
+  if (!V || busy || polling || document.hidden) return;
+  if (!V.posts.some(function (p) { return p.status === 'publishing' || (p.status === 'published' && !p.permalink) || (p.status === 'scheduled' && Date.parse(p.when) <= Date.now()); })) return;
+  polling = true;
+  call('refresh').then(function (j) { polling = false; if (busy) return; var a = V.account; V = j.view; if (a && V.account && a.id === V.account.id) V.account = a; drawPosts(); count(); }).catch(function () { polling = false; });
+}
+setInterval(count, 1000); setInterval(poll, 4000);
+addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });   // Back from Facebook
+
+document.addEventListener('change', function (e) { if (e.target.id === 'file') pickFile(e.target.files[0]); if (e.target.dataset.when) WHEN[e.target.dataset.when] = e.target.value; });
+$('disconnect').onclick = function () { tap(this, 'Disconnecting...', 'disconnect', {}, function () { VID = {}; picking = false; $('disconnect').textContent = 'Disconnect'; $('disconnect').disabled = false; }); };
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-do]') : null; if (!b) return; var id = b.dataset.id, d = b.dataset.do;
+  if (d === 'connect') connect(b);
+  if (d === 'change') { if (V.accounts.length > 1) { picking = true; draw(); } else connect(b); }
+  if (d === 'choose') tap(b, 'Saving...', 'choose', { id: id }, function () { picking = false; });
+  if (d === 'create') create(b);
+  if (d === 'approve') tap(b, 'Approving...', 'approve', { id: id });
+  if (d === 'cancel') tap(b, 'Unscheduling...', 'cancel', { id: id });
+  if (d === 'remove') tap(b, 'Removing...', 'remove', { id: id });
+  if (d === 'schedule') { var w = new Date($('w-' + id).value); if (isNaN(w)) return fail('Pick a date and time.'); if (w - Date.now() < 60000) { fail('Pick a time at least 1 minute from now.'); return; } tap(b, 'Scheduling...', 'schedule', { id: id, when: w.toISOString(), account: V.account && V.account.id }, function () { delete WHEN[id]; }); }
+  if (d === 'video') tap(b, 'Loading...', 'video', { id: id }, function (j) {
+    var raw = atob(j.data), u = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+    VID[id] = URL.createObjectURL(new Blob([u], { type: 'video/mp4' })); $('p-' + id).dataset.key = ''; drawPosts(); count();
+  });
+});
+if (!K || !S) $('top').innerHTML = '<div class="card narrow"><p>This link is missing part of its address. Open the full link you were sent.</p></div>';
+else {
+  $('top').innerHTML = '<div class="card narrow"><p>Loading...</p></div>';
+  fetch(EXEC + '?pubapi=1&p=' + encodeURIComponent(K) + '&s=' + encodeURIComponent(S), { credentials: 'omit' }).then(answer, offline)
+    .then(function (j) { if (!j.ok) throw new Error(j.error); V = j.view; draw(); }).catch(function (e) { $('top').innerHTML = ''; fail(e.message); });
+}
+</script>
+</body>
+</html>
