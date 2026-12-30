@@ -101,7 +101,7 @@ function wait(t) { view.innerHTML = '<div class="card narrow"><p>' + esc(t) + '<
 function pagesView() {
   off.hidden = false; S.page = null;
   view.innerHTML = '<div class="card narrow"><h1>Choose a Page</h1><p>These are the Pages you shared with AIS Social Insights.</p>' +
-    guide('<b>pages_show_list</b> lists the Pages the owner granted. <b>instagram_basic</b> reads the name of the linked Instagram account.') +
+    guide('<b>pages_show_list</b> lists the Pages the owner granted. <b>business_management</b> reaches Pages that sit inside a business portfolio. <b>instagram_basic</b> reads the name of the linked Instagram account.') +
     '<div class="pages">' + S.pages.map(function (p, i) {
       return '<button data-i="' + i + '">' + esc(p.name) + '<small>Facebook Page ID ' + esc(p.id) + '</small><small>' +
         (p.instagram ? 'Instagram: @' + esc(p.instagram.username) : 'No linked Instagram business account') + '</small></button>';
