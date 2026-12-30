@@ -57,6 +57,14 @@
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; } .tabs:empty { display:none; }
   .tabs button { flex:none; font:700 14px Arial; padding:10px 14px; border-width:1px; }
   .tabs button.on { background:var(--dark); color:#fff; }
+  .flt { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; } .flt:empty { display:none; }
+  .flt label { font-size:14px; color:var(--muted); display:flex; flex-direction:column; gap:4px; flex:1 1 150px; max-width:280px; }
+  .flt label:has([data-f=theme]) { flex-basis:214px; } .flt label:has([data-f=kind]) { flex-basis:138px; }
+  .flt select { font:16px Arial; padding:10px 6px; border:1px solid #ccd; border-radius:10px; background:#fff; color:#1d1d1f; width:100%; min-height:44px; }
+  .flt select.on { border:2px solid var(--dark); font-weight:700; }
+  .flt button { flex:none; font:700 14px Arial; padding:12px 14px; border-width:1px; }
+  .theme { font-size:14px; font-weight:700; color:var(--dark); }
+  .empty button { flex:none; margin-top:12px; }
   .older { grid-column:1 / -1; text-align:center; }
   .older button { flex:none; }
   .clash { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:14px; }
@@ -89,7 +97,7 @@
 </head>
 <body>
 <header id="hd"></header>
-<div class="wrap" id="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="tabs" id="tabs"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div><div id="pair"></div></div>
+<div class="wrap" id="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="tabs" id="tabs"></div><div class="flt" id="flt"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div><div id="pair"></div></div>
 <footer class="by">Prepared by <a href="https://aiagentsetup.co" target="_blank" rel="noopener"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIwAAABICAMAAAATZ+2uAAAAkFBMVEUEFm0Ab/usuMkAbfgBIVqtuMgAb/sBHVgAb/utucmlpqoCIV16fH0A//+qq+xI9fnMzMwAp/96uLgAYLOt3eIAGT9tbagFam8YaI9/f/9///8AOawPSXkmlbExsMY5ztwAP/8AAACrtsYAcPsBIVwAbvsBI2G2wtIAff8BIlz///8AAP+suMiruMu/v78AVf+MQWv1AAAAMHRSTlMNVmAkpZqh8dDRBVkCAQj9BQQEBAcEBAL9AgIE/v7+/QQA/P39/P7+BcQBASwRBANtbk+0AAAIE0lEQVR42p2a12KjOhBARTPFxkkcp+/dXZlgMDLw/393RxIClYHAzoPjlnAyfUYQuiQ9pcEuSYoi2Xk9rRn2HbLwSkiW8cdze0ek5R8dF355FMYApVCSeJTmGAvZh0r2xPmDWUNp60dRekElje6UNocfYRitOUo54uxqWrss++/rIPDke2/+xQa04keXqqpwFvjkkvpKOfMwrNfUMignqHNHL9+mGLoZUC7LUkUZPS/D9HRXlGVp0Oy4F+nyQsOrwXIN4T0lJ3qMLiukuvjw3QWYJ+pxlrIwcDx439RMaGkmnP5kR+9pdVknPrfUHAzLg1LCmIaqc7YMc6MTi39ZL3fazMLUg2IEjcbk0WcL5joDs43lkrafzRxM/jeRBpIwc14zD3PaxgJeTDOy5DFDXBu2CozwdmCuNxVH98tGuc+ZqabJyGA6jmfB3FCfOTTtVhZQDQ7Ts6AYHMYKpyLpGdMTIw6T0ajaCpN+kqUcU2pWKlHVAAxmpiP1t7KAtChMPSmmQBLfjzDs0KXbWS53gruvLEoDhmUp3YVxmM5VDFqcrPd8MqMY5buFE06GnXCY5uwoJvLvbXZsW/nQioe7byZoVDM84ak4GrKeWS4nF0ZhjnaKqdI7HrQH30h7BGtj+tJksXRjFCgE5mSFUhW90tfXxiF5yw4aNh7aohKYLKMXl5YLY5p5o8fUSiC8e3ollsCvvz2O3lWl7QGByYNEkegK0V5NLkwQmIOVfFN6hiYntBPS9433hR1osRosicCo3sHwldIo4d4iTGbF0pG+QjuIyPUGNGCpKE1TP4N/giBW0hKeBqN5cTK25o6Zvm9W9gUjHThL/B3H8fCd8XkIl//g0cddCOlnehoUWAwVZnQ/zzvwqwnjNx3hJop/vf8aaa7v74ATi5aZTw/NqaEozM6pR46MjQRDfcZIHxDVRLA8PDy8S5o4/vPw8F8s+kLRpOb4dCArgXN1uyZMc4ILQ2hqdgbCY+LfAPNngHmH5w+gGL1JRWB6ao8EZbHzEltVyoXJepj/4Pq/N8HkrC4LpzKCGzmNRD6jmRB8Roep/MFM379BMYPTcDJhsr02SzgwYyXQtcBqR12QavqVDhzBG6FwFO6xA0wcX2NnyrJgGKsTO8MlrBa9lu3CT3MwVmMFmfWNcM2MKOI5J7ta8ydBK4HeU3H3UIwaErw5E00nM+mBnTJK7PwrxuH94tag5hctjVogJqWpjhvGwzVzsnvxOx8Xp+3A/JaAmKHkFROMFjc1DUon1czBkOYjtWkOJ6yDeFvartRqvNZ6B9m8OC5cqmqJtBBuo+ejLLQ5dh9zMNJPJYylgJp5bkmYgznQ1un8odEb+rv2fG6liCXSZzYDM5ZIzU+lazDXTjCz4IWSt3rOoIK1wGkKzSiwHxCYWiY8I/PzCH55eVE9upNqcJi1IxzfIUX+tEcjpseIeNFwAlWeeTFHXBiHcVqaRSBYpB1tGMYCYZ9Sg9nRL76ygyBkuUo1erVkBB/iNk2UlVzOGDD1MOvrmgnoF4lhVxcSElAP7WpwGDDUhjEO8mJnwGiVYPJR+M/3/GKQt78wOz3NwcDmZ8sWYqAhWCUoyulfVzAvSLWs4fPbzH4m20qT6TDMaVqSIH+jhK9UobriqSaYhQE3WL/RE1n6Y4Tp1XZI67x5WgM7QX3lFY1hJeGZxg4MGWmOG7w4aqad3hDX5pJKjrFy3kJKAndwtNNT2R62wKuVw92G6JWgsBJerVycjHODbac5B5Y0DWzq02odT3pUC8YeUcxQCRQLg540cey0CCNW5HBwIHKtI65qyLQEQSqBgNjvAecF7UkTgviMpplhPoPlBxxl2GLVq3HwF+5grcMD1g+HA9dQmip3XLgMlmEa0Sdk+D6ktd1brkQYL5EzzRMhsFy9QWMGuebZcWHPhjHN1Cioc9c9WgIVwCpgcnNlJLzxMmr7TEJ5iBPSZyfV7JZhDLBBJCI8+YANhGknMi5BLG/ItTUiCcNYVEvHTtth6AhDu8ZUTUqUY5pLB2NxNxXTv5qdZLue37ZrRr38tCsGGVvfmdOTGqamN0h7b0TM54nJXNbhIsx46ZFF2UnopnVghnU4qpjaPAesd1YpLYNwpWZ0xQwPB0Qz7qwP/7CsBPz01oPj21EcP1+Aybquy5jJY/CdLJ8BmHHr61aCnjrHlPbA4s3BZMbPBlNWZ7eDBGu1h0rQI1uAtTAH+gFp179nVFeHwfRoWykisAQp0BaOj5HFj4LA8Jj4hHotmn9+Ttx1p07Ko/whXmbU6kwhz7gFB4ZF9ixOKWcVUi7BmP14FZ1nXNq3u2SfMDfhSY/B0vIqzViTCh+NMIncU0qCKYZH0digb4exx9uqWtFBiKrtXjIZFLPCY/DQ7v7p6OvSUhLMnFP8HEriF5+Q09tu+5mgUMyR7Owck8j7HTSYBc9xahOHyf4FJj1/NCQxA2SsBGo/VC7CoFX7nzRz58u2uUoA7cIKB/ZwmM0+Aw3wK7QHSTHTO4havpB7h1kFaTvdZdHa8dZejwVqJsjz+kfFwHRgOzDfeW92GnnHCkSTeWoxdZsyuBfT3q7/krO4Zia+825gB1FtOF2/yyUEtZIeHJcw/bQnGaYp51xOfJmvkogRTvw8SxTE1TSwncnGZdEzbxOGKRvu8TJujwEaLyk10Q6Xy91wQxjR76AJiSramX9Zg5P6LS+rqr8FFwmCwAMJesrsowTxofzYkKAWd6sN0wzZC+FDOVM09O7/cI+T3C/SaS37P0hk9ApOC++iAAAAAElFTkSuQmCC" alt="AIS logo">AI Agent Setup Co</a></footer>
 <div class="bar" style="display:none"><span class="st" id="st"></span><button id="all" class="solid">Approve all</button></div>
 <div class="toast" id="toast"></div>
@@ -120,6 +128,31 @@ var LABEL = { waiting: 'Waiting for you', approved: 'Approved', change: 'Change 
 var TAB = '', SHOWN = 12, OPEN = {};
 var TABS = [['coming', 'Coming up'], ['unused', 'Not used yet'], ['posted', 'Posted'], ['all', 'All']];
 function inTab(p, t) { return t === 'all' || p.group === t; }
+// Filters (Mike, Dec 30, 2026): by campaign and by kind, on top of the tab, so one set of posts can be found as the
+// list grows. They stay on while the client changes tabs, and the tab counts follow them.
+var FLT = { theme: '', kind: '' }, WEEKLY = '(weekly)';
+var KINDS = [['reel', 'Reels'], ['carousel', 'Carousels'], ['image', 'Photos'], ['story', 'Stories']];
+function themeOf(p) { return p.campaign || WEEKLY; }
+function inFilter(p, f) { f = f || FLT; return !V.home || ((!f.theme || themeOf(p) === f.theme) && (!f.kind || p.format === f.kind)); }
+function themes() {   // campaigns in the order of their newest post, then the weekly posts; none = no campaign filter
+  var last = {};
+  V.posts.forEach(function (p) { if (p.campaign && !(last[p.campaign] > p.date)) last[p.campaign] = p.date; });
+  var c = Object.keys(last).sort(function (a, b) { return last[b].localeCompare(last[a]); });
+  return c.length ? c.map(function (n) { return [n, n]; }).concat([[WEEKLY, 'Weekly posts']]) : [];
+}
+function kinds() { return KINDS.filter(function (k) { return V.posts.some(function (p) { return p.format === k[0]; }); }); }
+function filterHtml() {
+  if (!V.home) return '';
+  var sel = function (key, label, all, opts) {
+    if (opts.length < 2) return '';
+    var n = function (v) { var f = { theme: FLT.theme, kind: FLT.kind }; f[key] = v; return V.posts.filter(function (p) { return inTab(p, TAB) && inFilter(p, f); }).length; };
+    return '<label>' + label + '<select data-f="' + key + '" class="' + (FLT[key] ? 'on' : '') + '">' + [['', all]].concat(opts).map(function (o) {
+      return '<option value="' + esc(o[0]) + '"' + (FLT[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + ' (' + n(o[0]) + ')</option>'; }).join('') + '</select></label>';
+  };
+  return sel('theme', 'Campaign', 'All posts', themes()) + sel('kind', 'Type', 'All types', kinds()) +
+    (FLT.theme || FLT.kind ? '<button data-clear="1">Clear filters</button>' : '');
+}
+
 // Posts that hold a day on the strip: all of them on the weekly page; on the permanent page an old post only once it is opened.
 function counted(p) { return !V.home || p.group === 'coming' || !!OPEN[p.id]; }
 function header() {
@@ -157,7 +190,7 @@ function pickOf(p) {
 function placeAll(mode, only) {
   var taken = {}, last = '', done = 0;
   SL.existing.forEach(function (e) { taken[e.date] = true; if (e.date > last) last = e.date; });
-  var list = V.posts.filter(function (p) { return schedulable(p) && counted(p) && (mode !== 'start' || !PICK[p.id]); });
+  var list = V.posts.filter(function (p) { return schedulable(p) && counted(p) && (mode === 'start' ? !PICK[p.id] : inFilter(p)); });
   if (only && list.indexOf(only) < 0) list.push(only);
   V.posts.forEach(function (p) { if (PICK[p.id] && list.indexOf(p) < 0 && schedulable(p) && counted(p)) taken[PICK[p.id].date] = true; });
   list.forEach(function (p) {
@@ -268,6 +301,7 @@ function card(p, i) {
     '<div class="media' + (reel ? ' reel' : '') + '" data-k="0">' + media + '</div>' +
     '<div class="body">' + (p.sound ? '<div class="meta">Song: ' + esc(p.sound.title) + (p.sound.artist ? ' by ' + esc(p.sound.artist) : '') +
       (p.sound.video ? '' : '<audio id="au' + i + '" src="' + esc(p.sound.url) + '" preload="none"></audio>') + '</div>' : '') +
+    (V.home && p.campaign ? '<div class="theme">' + esc(p.campaign) + '</div>' : '') +
     (p.hook ? '<div class="hook">' + esc(p.hook) + '</div>' : '') +
     '<div class="cap" id="cap' + i + '">' + esc(p.caption) + '</div><span class="more" data-cap="' + i + '">Show full caption</span>' + status +
     '<div class="chg" id="ch' + i + '"><textarea id="tx' + i + '" placeholder="What would you like changed?"></textarea>' +
@@ -294,17 +328,20 @@ function render() {
   header();
   SL = V.slots || SL;
   if (V.home && !TAB) TAB = V.posts.some(function (p) { return p.group === 'coming'; }) ? 'coming' : V.posts.some(function (p) { return p.group === 'unused'; }) ? 'unused' : 'posted';
+  if (!themes().some(function (o) { return o[0] === FLT.theme; })) FLT.theme = '';   // a redo can change what is left to pick
+  if (!kinds().some(function (o) { return o[0] === FLT.kind; })) FLT.kind = '';
   document.getElementById('when').innerHTML = whenHtml();
+  document.getElementById('flt').innerHTML = filterHtml();
   document.getElementById('tabs').innerHTML = V.home ? TABS.map(function (t) {
-    return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '">' + t[1] + ' (' + V.posts.filter(function (p) { return inTab(p, t[0]); }).length + ')</button>';
+    return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '">' + t[1] + ' (' + V.posts.filter(function (p) { return inTab(p, t[0]) && inFilter(p); }).length + ')</button>';
   }).join('') : '';
-  var show = V.posts.map(function (p, i) { return i; }).filter(function (i) { return !V.home || inTab(V.posts[i], TAB); });
+  var show = V.posts.map(function (p, i) { return i; }).filter(function (i) { return !V.home || (inTab(V.posts[i], TAB) && inFilter(V.posts[i])); });
   var left = V.home ? show.length - SHOWN : 0;
   document.getElementById('grid').innerHTML = show.length ? (V.home ? show.slice(0, SHOWN) : show).map(function (i) { return card(V.posts[i], i); }).join('') +
     (left > 0 ? '<div class="older"><button data-older="1">Show ' + Math.min(left, 12) + ' more</button></div>' : '')
-    : '<div class="empty">' + (V.home ? 'Nothing here yet.' : 'Nothing to review right now.') + '</div>';
+    : '<div class="empty">' + (V.home ? (FLT.theme || FLT.kind ? 'No posts here match your filters.<br><button data-clear="1">Clear filters</button>' : 'Nothing here yet.') : 'Nothing to review right now.') + '</div>';
   document.getElementById('pair').innerHTML = pairHtml();
-  var waiting = V.posts.filter(function (p) { return p.state === 'waiting' && (!V.home || p.group === 'coming'); }).length, ok = V.posts.filter(function (p) { return p.state === 'approved'; }).length;
+  var waiting = V.posts.filter(function (p) { return p.state === 'waiting' && (!V.home || p.group === 'coming') && inFilter(p); }).length, ok = V.posts.filter(function (p) { return p.state === 'approved'; }).length;
   var need = V.posts.filter(function (p) { return p.group === 'coming' && schedulable(p); }).length;
   var answered = V.posts.filter(function (p) { return p.answer; }).length;
   document.getElementById('st').textContent = V.question ? answered + ' of ' + V.posts.length + ' answered' : V.home && V.can_schedule ? (need ? need + (need === 1 ? ' post needs' : ' posts need') + ' a day and time' : 'Nothing coming up needs a day and time') : ok + ' of ' + V.posts.length + ' approved' + (waiting ? ', ' + waiting + ' waiting for you' : '');
@@ -350,12 +387,13 @@ document.addEventListener('click', function (e) {
     call('answer', { id: V.posts[j].id, yes: !!d.yes, comment: cm ? cm.value.trim() : '', heard: Object.keys(HEARD) }, cm && cm.value.trim() ? 'Saved. We\'ll make the change.' : 'Saved. Thanks!');
   }
   if (d.tab) { TAB = d.tab; SHOWN = 12; render(); }
+  if (d.clear) { FLT = { theme: '', kind: '' }; SHOWN = 12; render(); }
   if (d.older) { SHOWN += 12; render(); }
   if (d.use) { OPEN[V.posts[d.use].id] = true; render(); }
   if (d.pair) call('pair', { pick: d.pair }, 'Saved: ' + d.pair + '. Thanks!');
   if (d.bt) { var bp = V.posts[d.bt], bw = pickOf(bp); PICK[bp.id] = { date: bw.date, time: d.t }; document.getElementById('st' + d.bt).value = d.t; refreshWhen(d.bt); }
   if (d.mode === 'random') {
-    var mix = V.posts.filter(function (p) { return schedulable(p) && counted(p); });
+    var mix = V.posts.filter(function (p) { return schedulable(p) && counted(p) && inFilter(p); });
     mix.forEach(function (p) { var w = pickOf(p), t = mixTime(w.date); if (t) PICK[p.id] = { date: w.date, time: t }; });
     render(); toast('Times changed. Nothing is scheduled until you tap Approve and schedule.');
   } else if (d.mode && V.home) {
@@ -376,13 +414,15 @@ document.addEventListener('click', function (e) {
   }
 });
 document.addEventListener('change', function (e) {   // the day or time boxes: keep what was typed, update the warnings and the strip
-  var d = e.target.dataset, i = d.d || d.t2; if (i === undefined) return;
+  var d = e.target.dataset, i = d.d || d.t2;
+  if (d.f) { FLT[d.f] = e.target.value; SHOWN = 12; render(); var again = document.querySelector('[data-f="' + d.f + '"]'); if (again) again.focus(); return; }
+  if (i === undefined) return;
   var p = V.posts[i], w = pickOf(p);
   PICK[p.id] = d.d ? { date: e.target.value, time: w.time } : { date: w.date, time: e.target.value };
   refreshWhen(i);
 });
 document.getElementById('all').onclick = function () {
-  var ids = V.posts.filter(function (p) { return p.state === 'waiting' && (!V.home || p.group === 'coming'); }).map(function (p) { return p.id; });
+  var ids = V.posts.filter(function (p) { return p.state === 'waiting' && (!V.home || p.group === 'coming') && inFilter(p); }).map(function (p) { return p.id; });
   call('approve', { ids: ids, heard: Object.keys(HEARD) }, ids.length + ' approved. Thanks!');
 };
 render();
