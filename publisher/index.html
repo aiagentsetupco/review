@@ -122,6 +122,9 @@ function drawMake() {
     '<button data-do="create">Save draft</button></div></div></section>';
   showFile();
 }
+// Many reels fade in from black: show a frame from one second in, and still play from the start.
+document.addEventListener('loadedmetadata', function (e) { var v = e.target; if (v.tagName !== 'VIDEO' || v.cued) return; v.cued = true; v.currentTime = Math.min(1, (v.duration || 0) / 2); }, true);
+document.addEventListener('play', function (e) { var v = e.target; if (v.tagName !== 'VIDEO' || v.begun) return; v.begun = true; v.currentTime = 0; }, true);
 function showFile() { $('pv').innerHTML = FORM.url ? '<video src="' + FORM.url + '" controls playsinline preload="metadata"></video>' : '<div class="novid">Your video shows here</div>'; }
 function pickFile(f) {
   fail(''); if (FORM.url && !FORM.kept) URL.revokeObjectURL(FORM.url); FORM = { file: null, url: '', seconds: 0 };
