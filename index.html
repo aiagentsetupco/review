@@ -54,6 +54,11 @@
   .tms button, .modes button { flex:none; font:700 14px Arial; padding:8px 12px; border-width:1px; }
   .tms button.on { background:var(--dark); color:#fff; }
   .modes { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; } .tabs:empty { display:none; }
+  .tabs button { flex:none; font:700 14px Arial; padding:10px 14px; border-width:1px; }
+  .tabs button.on { background:var(--dark); color:#fff; }
+  .older { grid-column:1 / -1; text-align:center; }
+  .older button { flex:none; }
   .clash { background:#fff6e5; border-radius:8px; padding:8px 10px; font-size:14px; }
   .strip { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; margin-top:10px; }
   .day { background:#f7f7f9; border:1px solid #e4e4e8; border-radius:8px; padding:4px; min-height:58px; font-size:12px; overflow:hidden; }
@@ -62,6 +67,8 @@
   .day .dn { font-weight:700; color:var(--muted); margin-bottom:2px; }
   .chip { background:#fff; border:1px solid #dde; border-radius:6px; padding:2px 4px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .chip.new { background:#e3edff; border-color:#b7cdf5; }
+  @media (max-width:640px) { .wrap.home { display:flex; flex-direction:column; } .wrap.home #when { order:1; margin-top:16px; } }
+  .day.near { border:2px solid #e0a100; }
   @media (max-width:640px) { .strip { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
   .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid #e4e4e8; padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:flex-end; }
   .bar .st { margin-right:auto; color:var(--muted); font-size:14px; }
@@ -82,7 +89,7 @@
 </head>
 <body>
 <header id="hd"></header>
-<div class="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div><div id="pair"></div></div>
+<div class="wrap" id="wrap"><div id="pv"></div><div class="intro" id="intro"></div><div id="when"></div><div class="tabs" id="tabs"></div><div class="grid" id="grid"><div class="empty">Loading your posts...</div></div><div id="pair"></div></div>
 <footer class="by">Prepared by <a href="https://aiagentsetup.co" target="_blank" rel="noopener"><img src="data:image/png;base64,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" alt="AIS logo">AI Agent Setup Co</a></footer>
 <div class="bar" style="display:none"><span class="st" id="st"></span><button id="all" class="solid">Approve all</button></div>
 <div class="toast" id="toast"></div>
@@ -101,19 +108,29 @@ var EXEC = 'https://script.google.com/macros/s/AKfycbzZJK8SCAbuH8iHAHqUMw19vcLUQ
 function start(D) {
 var V = D.view, HEARD = {}, BUSY = false, PICK = {};
 document.querySelector('.bar').style.display = '';
-document.title = V.client_name + ' | your posts for the week of ' + String(V.week_day || '').split(', ').pop();
+document.title = V.home ? V.client_name + ' | your posts' : V.client_name + ' | your posts for the week of ' + String(V.week_day || '').split(', ').pop();
 
 var B = V.brand || {};
 if (B.dark) document.documentElement.style.setProperty('--dark', B.dark);
 if (B.bg) document.documentElement.style.setProperty('--bg', B.bg);
 function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function toast(t) { var e = document.getElementById('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(function () { e.style.display = 'none'; }, 3500); }
-var LABEL = { waiting: 'Waiting for you', approved: 'Approved', change: 'Change asked', scheduling: 'Being scheduled', scheduled: 'Scheduled' };
+var LABEL = { waiting: 'Waiting for you', approved: 'Approved', change: 'Change asked', scheduling: 'Being scheduled', scheduled: 'Scheduled', posted: 'Posted', failed: 'Needs a fix' };
+// The permanent page (V.home, ClientHome.gs) shows every week's posts in tabs; the weekly page never sets V.home.
+var TAB = '', SHOWN = 12, OPEN = {};
+var TABS = [['coming', 'Coming up'], ['unused', 'Not used yet'], ['posted', 'Posted'], ['all', 'All']];
+function inTab(p, t) { return t === 'all' || p.group === t; }
+// Posts that hold a day on the strip: all of them on the weekly page; on the permanent page an old post only once it is opened.
+function counted(p) { return !V.home || p.group === 'coming' || !!OPEN[p.id]; }
 function header() {
   document.getElementById('hd').innerHTML = (B.logo_url ? '<img src="' + esc(B.logo_url) + '" alt="">' : '') +
-    '<div><h1>' + esc(V.client_name) + '</h1><div class="sub">Posts for the week of ' + esc(V.week_day) + '</div></div>';
+    '<div><h1>' + esc(V.client_name) + '</h1><div class="sub">' + (V.home ? 'Posts we made for you' : 'Posts for the week of ' + esc(V.week_day)) + '</div></div>';
   document.getElementById('pv').innerHTML = V.preview ? '<div class="pv">PREVIEW: this is what ' + esc(V.client_name) + ' will see. Buttons here save nothing.</div>' : '';
-  document.getElementById('intro').innerHTML = '<p>Hi' + (V.greeting ? ' ' + esc(V.greeting) : '') + '! Here are your posts for the week.</p>' +
+  if (V.home) document.getElementById('wrap').className = 'wrap home';
+  if (V.home) document.getElementById('intro').innerHTML = '<p>Hi' + (V.greeting ? ' ' + esc(V.greeting) : '') + '! ' +
+    (V.can_schedule ? 'Pick a day and time, then tap <b>Approve and schedule</b>.</p><p>None of these posts go out until you do. Save this link for next time.</p>'
+      : 'Tap <b>Approve</b> on the posts you like. Save this link for next time.</p>');
+  else document.getElementById('intro').innerHTML = '<p>Hi' + (V.greeting ? ' ' + esc(V.greeting) : '') + '! ' + 'Here are your posts for the week.' + '</p>' +
     (V.question ? '<p>For each post, tap Yes or No: <b>' + esc(V.question) + '</b> Add a note if you want something changed.</p>' +
         (V.can_schedule ? '<p>After you tap Yes, you can pick when it posts.</p>' : '')
       : V.can_schedule ? '<p>Pick a day and time under each post, then tap <b>Approve and schedule</b>. Tap <b>Ask for a change</b> to tell us what to fix, and we\'ll send you a new version.</p>' +
@@ -130,16 +147,39 @@ function tooSoon(date, time) { return !(azMs(date, time) >= Date.now() + 15 * 60
 function hm(time) { var h = +time.split(':')[0]; return ((h % 12) || 12) + ':' + time.split(':')[1] + (h < 12 ? ' AM' : ' PM'); }
 function dayName(date, long) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: long ? 'long' : 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
 function pickOf(p) {
+  if (V.home && !PICK[p.id]) placeAll('start', p);
   if (!PICK[p.id]) PICK[p.id] = (SL.plans[V.schedule_default === 'often' ? 'often' : 'pace'] || {})[p.id] || SL.plans.pace[p.id] || { date: p.date_in, time: p.time_in };
   return PICK[p.id];
 }
+// The permanent page's days (V.home). 'start': a coming post keeps its own day when it is open, else the next open one; an old
+// post takes the next open day. 'pace': the usual days, after the last scheduled post. 'often': the next open days. A day counts
+// as taken when a scheduled post, or another post the client has open here, holds it. Every pick gets a varied time.
+function placeAll(mode, only) {
+  var taken = {}, last = '', done = 0;
+  SL.existing.forEach(function (e) { taken[e.date] = true; if (e.date > last) last = e.date; });
+  var list = V.posts.filter(function (p) { return schedulable(p) && counted(p) && (mode !== 'start' || !PICK[p.id]); });
+  if (only && list.indexOf(only) < 0) list.push(only);
+  V.posts.forEach(function (p) { if (PICK[p.id] && list.indexOf(p) < 0 && schedulable(p) && counted(p)) taken[PICK[p.id].date] = true; });
+  list.forEach(function (p) {
+    var day = mode === 'pace' && last >= azToday() ? addDay(last, 1) : azToday();
+    if (mode === 'start' && p.group === 'coming' && p.date_in > day) day = p.date_in;
+    for (var k = 0; k < 200; k++, day = addDay(day, 1)) {
+      if (taken[day] || (mode === 'pace' && SL.post_days.length && SL.post_days.indexOf(dayName(day).slice(0, 3)) < 0)) continue;
+      var t = mixTime(day);
+      if (!t) continue;
+      PICK[p.id] = { date: day, time: t }; taken[day] = true; done++;
+      return;
+    }
+  });
+  return done;
+}
 function clashHtml(p) {
   var w = pickOf(p), ex = SL.existing.filter(function (e) { return e.date === w.date && e.id !== p.id; });
-  var mine = V.posts.filter(function (q) { return q.id !== p.id && schedulable(q) && pickOf(q).date === w.date; });
+  var mine = V.posts.filter(function (q) { return q.id !== p.id && schedulable(q) && counted(q) && pickOf(q).date === w.date; });
   if (tooSoon(w.date, w.time)) return '<div class="clash">That time has passed. Pick a time at least 15 minutes from now.</div>';
   if (!ex.length && !mine.length) return '';
   return '<div class="clash"><b>Heads up:</b> ' + esc(dayName(w.date)) + ' already has ' +
-    (ex.length ? 'a post: "' + esc(ex[0].title) + '" at ' + esc(hm(ex[0].time)) : 'another post from this page') + '. Pick another day, or tap Keep my pace above.</div>';
+    (ex.length ? 'a post: "' + esc(ex[0].title) + '" at ' + esc(hm(ex[0].time)) : 'another post from this page') + '. ' + (V.home ? 'Pick another day, or leave it if two that day is fine.' : 'Pick another day, or tap Keep my pace above.') + '</div>';
 }
 function timesHtml(p, i) {
   var w = pickOf(p);
@@ -152,28 +192,44 @@ function schHtml(p, i) {
   return '<div class="sch"><div class="lbl">When should it post? (Arizona time)</div>' +
     '<div class="row"><input type="date" id="sd' + i + '" data-d="' + i + '" min="' + esc(azToday()) + '" value="' + esc(w.date) + '">' +
     '<input type="time" id="st' + i + '" data-t2="' + i + '" step="300" value="' + esc(w.time) + '"></div>' +
-    (SL.best_times && SL.best_times.length ? '<div class="meta">Your best times:</div><div class="tms" id="tm' + i + '">' + timesHtml(p, i) + '</div>' : '') +
+    (SL.best_times && SL.best_times.length ? '<div class="meta">' + (V.home ? 'Quick picks:' : 'Your best times:') + '</div><div class="tms" id="tm' + i + '">' + timesHtml(p, i) + '</div>' : '') +
     '<div id="cl' + i + '">' + clashHtml(p) + '</div>' +
     '<div class="btns"><button class="solid" data-sch="' + i + '">' + (p.state === 'approved' ? 'Schedule' : 'Approve and schedule') + '</button></div></div>';
 }
 function whenHtml() {
   if (!V.can_schedule || !V.posts.some(schedulable)) return '';
+  if (V.home && TAB === 'posted') return '';
   var today = azToday(), mine = {};
-  V.posts.forEach(function (p) { if (schedulable(p)) { var w = pickOf(p); (mine[w.date] = mine[w.date] || []).push(p); } });
+  V.posts.forEach(function (p) { if (schedulable(p) && counted(p)) { var w = pickOf(p); (mine[w.date] = mine[w.date] || []).push(p); } });
   var last = Object.keys(mine).sort().pop() || today, n = 14;
   while (n < 28 && addDay(today, n - 1) < last) n += 7;
   var days = '';
   for (var k = 0; k < n; k++) {
     var d = addDay(today, k), ex = SL.existing.filter(function (e) { return e.date === d; }), nw = mine[d] || [];
-    days += '<div class="day' + (d === today ? ' today' : '') + (ex.length + nw.length > 1 ? ' two' : '') + '"><div class="dn">' + esc(dayName(d).replace(/,.*/, '')) + ' ' + (+d.slice(8)) + '</div>' +
+    days += '<div class="day' + (d === today ? ' today' : '') + (V.home ? (nw.length && ex.length + nw.length > 1 ? ' near' : '') : ex.length + nw.length > 1 ? ' two' : '') + '"><div class="dn">' + esc(dayName(d).replace(/,.*/, '')) + ' ' + (+d.slice(8)) + '</div>' +
       ex.map(function (e) { return '<div class="chip" title="' + esc(e.title) + '">' + esc(hm(e.time)) + ' ' + esc(e.title) + '</div>'; }).join('') +
       nw.map(function (p) { return '<div class="chip new" title="' + esc(p.hook) + '">New: ' + esc(p.hook) + '</div>'; }).join('') + '</div>';
   }
   var pd = (SL.post_days || []).join(', ');
+  if (V.home) return '<div class="intro"><b>Your next ' + n + ' days</b><div class="meta">Blue = not scheduled yet. White = scheduled.</div>' +
+    '<div class="strip">' + days + '</div>' +
+    '<div class="modes"><button data-mode="pace">My usual days</button><button data-mode="often">Soonest open days</button><button data-mode="random">Mix up the times</button></div>' +
+    '<div class="meta">My usual days: ' + (pd ? esc(pd) + ', ' : '') + 'after your last scheduled post. Soonest open days: any day with nothing on it.</div></div>';
   return '<div class="intro"><b>Already scheduled</b><div class="meta">The next ' + n + ' days. Blue = posts on this page. A red outline = a day with two posts.</div>' +
     '<div class="strip">' + days + '</div>' +
     '<div class="modes"><button data-mode="pace">Keep my pace</button><button data-mode="often">More often</button></div>' +
     '<div class="meta">Keep my pace: your usual posting days' + (pd ? ' (' + esc(pd) + ')' : '') + ', after your last scheduled post. More often: the next open days.</div></div>';
+}
+// "Mix up the times": a best time moved up to 40 minutes either way, on a 5-minute mark (Joe, Dec 30: random posting times).
+function mixTime(date) {
+  var best = SL.best_times && SL.best_times.length ? SL.best_times : ['12:00'];
+  for (var k = 0; k < 30; k++) {
+    var b = best[Math.floor(Math.random() * best.length)].split(':'), n = +b[0] * 60 + (+b[1]) + 5 * (Math.floor(Math.random() * 17) - 8);
+    n = Math.max(5 * 60, Math.min(21 * 60, n));
+    var t = ('0' + Math.floor(n / 60)).slice(-2) + ':' + ('0' + n % 60).slice(-2);
+    if (!tooSoon(date, t)) return t;
+  }
+  return '';
 }
 function refreshWhen(i) {
   var p = V.posts[i], c = document.getElementById('cl' + i), t = document.getElementById('tm' + i);
@@ -192,20 +248,23 @@ function card(p, i) {
   if (p.media.length > 1) media += '<button class="nav l" data-i="' + i + '" data-d="-1">&lsaquo;</button><button class="nav r" data-i="' + i + '" data-d="1">&rsaquo;</button>';
   var status = p.state === 'scheduled' ? '<div class="done">Scheduled to post ' + esc(p.when) + ' (Arizona time).</div>' :
     p.state === 'scheduling' ? '<div class="meta">Being scheduled for ' + esc(p.when) + '.</div>' :
+    p.state === 'posted' ? '<div class="done">' + (p.posted_sure ? 'Posted' : 'Was set to post') + (p.when ? ' ' + esc(p.when) + ' (Arizona time)' : '') + '.</div>' :
+    p.state === 'failed' ? '<div class="note">Something went wrong with this one. Reply to your last email and we\'ll sort it out.</div>' :
     p.state === 'change' ? '<div class="note">You asked for a change' + (p.change_notes ? ': ' + esc(p.change_notes) : '') + '. A new version replaces this one soon.</div>' :
-    p.state === 'approved' && !V.question ? '<div class="done">You approved this one. Thanks!</div>' : '';
+    p.state === 'approved' && !V.question ? (V.home && V.can_schedule ? '<div class="note">Approved, but not scheduled yet.' + (counted(p) ? ' Pick a day and time below.' : '') + '</div>' : '<div class="done">You approved this one. Thanks!</div>') : '';
   var act = '';
   if (V.question && (p.state === 'waiting' || p.state === 'approved')) {
     act = '<div class="btns"><button class="solid' + (p.answer === 'yes' ? ' sel' : '') + '" data-yes="' + i + '">Yes</button><button class="' + (p.answer === 'no' ? 'sel' : '') + '" data-no="' + i + '">No</button></div>' +
       '<textarea id="cm' + i + '" placeholder="Optional: anything you\'d change?"></textarea>' + (p.answer ? '<div class="meta">Saved: ' + esc(p.answer.toUpperCase()) + '. Tap the other to change it.</div>' : '');
     if (schedulable(p)) act += schHtml(p, i);
-  } else if (!V.question && p.state !== 'change') {
+  } else if (!V.question && p.state !== 'change' && p.state !== 'posted' && p.state !== 'failed') {
     var sch = schedulable(p);
-    act = '<div class="btns" id="bt' + i + '">' + (p.state === 'waiting' ? '<button class="' + (sch ? '' : 'solid') + '" data-ok="' + i + '">Approve</button>' : '') +
+    act = '<div class="btns" id="bt' + i + '">' + (p.state === 'waiting' && !(V.home && sch) ? '<button class="' + (sch ? '' : 'solid') + '" data-ok="' + i + '">Approve</button>' : '') +
       (p.state !== 'scheduling' ? '<button data-chg="' + i + '">Ask for a change</button>' : '') + '</div>';
-    if (sch) act += schHtml(p, i);
+    if (sch) act += counted(p) ? schHtml(p, i) : '<div class="btns"><button class="solid" data-use="' + i + '">Use this post</button></div>';
   }
-  return '<div class="card" id="c' + i + '"><div class="top"><span><b>' + esc(p.day) + '</b> &middot; ' + esc(p.kind) + '</span><span class="pill ' + p.state + '">' + LABEL[p.state] + '</span></div>' +
+  var old = p.group === 'unused';
+  return '<div class="card" id="c' + i + '"><div class="top"><span><b>' + (old ? 'Made for ' : '') + esc(p.day) + '</b> &middot; ' + esc(p.kind) + '</span><span class="pill ' + p.state + '">' + (old && p.state === 'waiting' ? 'Not used yet' : LABEL[p.state]) + '</span></div>' +
     '<div class="media' + (reel ? ' reel' : '') + '" data-k="0">' + media + '</div>' +
     '<div class="body">' + (p.sound ? '<div class="meta">Song: ' + esc(p.sound.title) + (p.sound.artist ? ' by ' + esc(p.sound.artist) : '') +
       (p.sound.video ? '' : '<audio id="au' + i + '" src="' + esc(p.sound.url) + '" preload="none"></audio>') + '</div>' : '') +
@@ -234,14 +293,23 @@ function pairHtml() {
 function render() {
   header();
   SL = V.slots || SL;
+  if (V.home && !TAB) TAB = V.posts.some(function (p) { return p.group === 'coming'; }) ? 'coming' : V.posts.some(function (p) { return p.group === 'unused'; }) ? 'unused' : 'posted';
   document.getElementById('when').innerHTML = whenHtml();
-  document.getElementById('grid').innerHTML = V.posts.length ? V.posts.map(card).join('') : '<div class="empty">Nothing to review right now.</div>';
+  document.getElementById('tabs').innerHTML = V.home ? TABS.map(function (t) {
+    return '<button data-tab="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '">' + t[1] + ' (' + V.posts.filter(function (p) { return inTab(p, t[0]); }).length + ')</button>';
+  }).join('') : '';
+  var show = V.posts.map(function (p, i) { return i; }).filter(function (i) { return !V.home || inTab(V.posts[i], TAB); });
+  var left = V.home ? show.length - SHOWN : 0;
+  document.getElementById('grid').innerHTML = show.length ? (V.home ? show.slice(0, SHOWN) : show).map(function (i) { return card(V.posts[i], i); }).join('') +
+    (left > 0 ? '<div class="older"><button data-older="1">Show ' + Math.min(left, 12) + ' more</button></div>' : '')
+    : '<div class="empty">' + (V.home ? 'Nothing here yet.' : 'Nothing to review right now.') + '</div>';
   document.getElementById('pair').innerHTML = pairHtml();
-  var waiting = V.posts.filter(function (p) { return p.state === 'waiting'; }).length, ok = V.posts.filter(function (p) { return p.state === 'approved'; }).length;
+  var waiting = V.posts.filter(function (p) { return p.state === 'waiting' && (!V.home || p.group === 'coming'); }).length, ok = V.posts.filter(function (p) { return p.state === 'approved'; }).length;
+  var need = V.posts.filter(function (p) { return p.group === 'coming' && schedulable(p); }).length;
   var answered = V.posts.filter(function (p) { return p.answer; }).length;
-  document.getElementById('st').textContent = V.question ? answered + ' of ' + V.posts.length + ' answered' : ok + ' of ' + V.posts.length + ' approved' + (waiting ? ', ' + waiting + ' waiting for you' : '');
+  document.getElementById('st').textContent = V.question ? answered + ' of ' + V.posts.length + ' answered' : V.home && V.can_schedule ? (need ? need + (need === 1 ? ' post needs' : ' posts need') + ' a day and time' : 'Nothing coming up needs a day and time') : ok + ' of ' + V.posts.length + ' approved' + (waiting ? ', ' + waiting + ' waiting for you' : '');
   var all = document.getElementById('all');
-  all.style.display = V.question || waiting < 2 ? 'none' : '';
+  all.style.display = V.question || waiting < 2 || (V.home && (V.can_schedule || TAB !== 'coming')) ? 'none' : '';
 }
 function call(action, payload, msg) {
   if (V.preview) { toast('This is a preview, so nothing was saved.'); return; }
@@ -281,10 +349,20 @@ document.addEventListener('click', function (e) {
     var j = d.yes || d.no, cm = document.getElementById('cm' + j);
     call('answer', { id: V.posts[j].id, yes: !!d.yes, comment: cm ? cm.value.trim() : '', heard: Object.keys(HEARD) }, cm && cm.value.trim() ? 'Saved. We\'ll make the change.' : 'Saved. Thanks!');
   }
+  if (d.tab) { TAB = d.tab; SHOWN = 12; render(); }
+  if (d.older) { SHOWN += 12; render(); }
+  if (d.use) { OPEN[V.posts[d.use].id] = true; render(); }
   if (d.pair) call('pair', { pick: d.pair }, 'Saved: ' + d.pair + '. Thanks!');
   if (d.bt) { var bp = V.posts[d.bt], bw = pickOf(bp); PICK[bp.id] = { date: bw.date, time: d.t }; document.getElementById('st' + d.bt).value = d.t; refreshWhen(d.bt); }
-  if (d.mode) {
-    var plan = SL.plans[d.mode] || {}, ids = V.posts.filter(function (p) { return schedulable(p) && plan[p.id]; }).map(function (p) { return p.id; });
+  if (d.mode === 'random') {
+    var mix = V.posts.filter(function (p) { return schedulable(p) && counted(p); });
+    mix.forEach(function (p) { var w = pickOf(p), t = mixTime(w.date); if (t) PICK[p.id] = { date: w.date, time: t }; });
+    render(); toast('Times changed. Nothing is scheduled until you tap Approve and schedule.');
+  } else if (d.mode && V.home) {
+    var moved = placeAll(d.mode);
+    render(); toast(!moved ? 'No open days found. Pick a day and time yourself.' : d.mode === 'pace' ? 'Moved to your usual days, after your last scheduled post.' : 'Moved to the soonest open days.');
+  } else if (d.mode) {
+    var plan = SL.plans[d.mode] || {}, ids = V.posts.filter(function (p) { return schedulable(p) && counted(p) && plan[p.id]; }).map(function (p) { return p.id; });
     if (!ids.length) { toast('No open times found. Pick a day and time yourself.'); return; }
     ids.forEach(function (id) { PICK[id] = { date: plan[id].date, time: plan[id].time }; });
     render(); toast(d.mode === 'pace' ? 'Moved to your usual posting days, after your last scheduled post.' : 'Moved to the next open days.');
@@ -304,7 +382,7 @@ document.addEventListener('change', function (e) {   // the day or time boxes: k
   refreshWhen(i);
 });
 document.getElementById('all').onclick = function () {
-  var ids = V.posts.filter(function (p) { return p.state === 'waiting'; }).map(function (p) { return p.id; });
+  var ids = V.posts.filter(function (p) { return p.state === 'waiting' && (!V.home || p.group === 'coming'); }).map(function (p) { return p.id; });
   call('approve', { ids: ids, heard: Object.keys(HEARD) }, ids.length + ' approved. Thanks!');
 };
 render();
